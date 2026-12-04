@@ -1,0 +1,29 @@
+# Build output
+build/
+dist/
+out/
+*.egg-info/
+__pycache__/
+*.pyc
+_skbuild/
+
+# Personal / runtime data - never commit
+*.db
+*.db-wal
+*.db-shm
+*.db.corrupt-*
+settings.json
+settings.json.bad
+logs/
+*.log
+*.lock
+
+# Editors
+.vs/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/tasks.json
+*.user
+.DS_Store

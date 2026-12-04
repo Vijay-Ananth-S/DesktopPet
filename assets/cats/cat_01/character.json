@@ -1,0 +1,36 @@
+{
+  "id": "cat_01",
+  "name": "Mochi",
+  "species": "cat",
+  "order": 1,
+  "viewBox": [
+    200,
+    200
+  ],
+  "frames": {
+    "awake": "awake.svg",
+    "blink": "blink.svg",
+    "sleep": "sleep.svg"
+  },
+  "eyes": {
+    "centers": [
+      [
+        80,
+        84
+      ],
+      [
+        120,
+        84
+      ]
+    ],
+    "irisRadius": 8.5,
+    "pupilRadius": 4.5,
+    "maxOffset": 3.5,
+    "irisColor": "#5DBB63",
+    "pupilColor": "#1B1B1F"
+  },
+  "sleepBubbleAnchor": [
+    92,
+    100
+  ]
+}

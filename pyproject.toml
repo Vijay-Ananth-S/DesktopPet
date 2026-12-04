@@ -1,0 +1,50 @@
+# =============================================================================
+# Python wheel packaging for Desktop Pet
+#
+# The application is a compiled C++/Qt program. The wheel only *carries* it:
+#   desktoppet/bin/desktoppet.exe + Qt DLLs + plugins + assets
+#   desktoppet/launcher.py  (10 lines: starts the exe)
+#
+# No C++ is exposed to Python, so pybind11 is NOT needed and the wheel does
+# not depend on a specific Python version. It is tagged py3-none-win_amd64:
+# one wheel works with every 64-bit Python 3.9+ on 64-bit Windows.
+# =============================================================================
+[build-system]
+requires = ["scikit-build-core>=0.10"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "desktoppet"
+dynamic = ["version"]
+description = "A desktop cat/dog companion with a floating notepad and To-Do list (C++/Qt)"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+classifiers = [
+    "Operating System :: Microsoft :: Windows",
+    "Environment :: Win32 (MS Windows)",
+    "Programming Language :: C++",
+]
+
+# gui-scripts: pip creates desktoppet.exe in Python's Scripts folder that
+# starts WITHOUT opening a console window.
+[project.gui-scripts]
+desktoppet = "desktoppet.launcher:main"
+
+[tool.scikit-build]
+minimum-version = "0.10"
+cmake.version = ">=3.21"
+build-dir = "build/wheel-{wheel_tag}"
+wheel.packages = ["python/desktoppet"]
+wheel.py-api = "py3"            # -> py3-none-<platform> tag (not tied to cp312 etc.)
+cmake.build-type = "Release"
+install.strip = false
+
+[tool.scikit-build.cmake.define]
+DESKTOPPET_BUILD_TESTS = "OFF"
+
+# Single source of truth for the version: project(DesktopPet VERSION x.y.z)
+[tool.scikit-build.metadata.version]
+provider = "scikit_build_core.metadata.regex"
+input = "CMakeLists.txt"
+regex = 'project\(DesktopPet VERSION (?P<value>[0-9]+\.[0-9]+\.[0-9]+)'

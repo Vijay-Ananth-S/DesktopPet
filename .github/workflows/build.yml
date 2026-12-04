@@ -1,0 +1,106 @@
+# Builds and tests on every push / pull request. When you push a tag like
+# v1.0.0 it also publishes a GitHub Release with the wheel and portable zip.
+name: build
+
+on:
+  push:
+    branches: [main, develop, "feature/**"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write   # needed only by the release step
+
+env:
+  QT_VERSION: "6.8.3"
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          arch: win64_msvc2022_64
+          cache: true
+
+      - name: Set up MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Configure
+        shell: cmd
+        run: |
+          set QT_DIR=%QT_ROOT_DIR%
+          cmake --preset windows-release
+
+      - name: Build
+        run: cmake --build --preset windows-release
+
+      - name: Unit tests
+        shell: cmd
+        run: |
+          set QT_DIR=%QT_ROOT_DIR%
+          ctest --preset windows-release
+
+      - name: Build wheel
+        shell: cmd
+        run: |
+          set CMAKE_PREFIX_PATH=%QT_ROOT_DIR%
+          python -m pip install --upgrade build
+          python -m build --wheel --outdir dist .
+
+      - name: Build portable zip
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path CMakeLists.txt -Pattern 'project\(DesktopPet VERSION ([0-9.]+)').Matches[0].Groups[1].Value
+          cmake --install build/windows-release --prefix dist/portable
+          Compress-Archive -Path dist/portable/bin/* -DestinationPath "dist/DesktopPet-$version-windows-portable.zip"
+          Remove-Item -Recurse dist/portable
+
+      - name: Smoke-test the wheel in a clean virtual environment
+        shell: pwsh
+        run: |
+          python -m venv C:\wheeltest
+          C:\wheeltest\Scripts\python -m pip install (Get-ChildItem dist\*.whl).FullName
+          $exe = "C:\wheeltest\Lib\site-packages\desktoppet\bin\desktoppet.exe"
+          if (!(Test-Path $exe)) { throw "exe missing from wheel" }
+          if (!(Test-Path "C:\wheeltest\Lib\site-packages\desktoppet\bin\platforms\qwindows.dll")) { throw "Qt platform plugin missing" }
+          if (!(Test-Path "C:\wheeltest\Lib\site-packages\desktoppet\bin\imageformats\qsvg.dll")) { throw "Qt SVG plugin missing" }
+          # Start it with Qt's offscreen backend, give it a few seconds, then stop it.
+          $env:QT_QPA_PLATFORM = "offscreen"
+          $p = Start-Process $exe -ArgumentList "--data-dir", "$env:RUNNER_TEMP\pet" -PassThru
+          Start-Sleep -Seconds 5
+          if ($p.HasExited) { throw "desktoppet.exe exited early with code $($p.ExitCode)" }
+          Stop-Process $p
+          Get-Content "$env:RUNNER_TEMP\pet\logs\desktoppet.log"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktoppet-windows
+          path: dist/*
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
+
+  linux-tests:
+    # Fast check of the platform-independent logic on every push.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y qt6-base-dev qt6-svg-dev libgtest-dev libsqlite3-dev ninja-build libgl1-mesa-dev
+      - run: cmake --preset linux-debug
+      - run: cmake --build --preset linux-debug
+      - run: ctest --preset linux-debug

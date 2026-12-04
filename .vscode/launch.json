@@ -1,0 +1,15 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug Desktop Pet (10 s rotation, dev data)",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${command:cmake.launchTargetPath}",
+      "args": ["--rotation-seconds", "10", "--data-dir", "${env:TEMP}\\DesktopPetDev"],
+      "cwd": "${workspaceFolder}",
+      "environment": [{ "name": "PATH", "value": "${env:QT_DIR}\\bin;${env:PATH}" }],
+      "console": "internalConsole"
+    }
+  ]
+}
