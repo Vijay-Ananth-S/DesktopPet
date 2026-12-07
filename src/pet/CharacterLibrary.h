@@ -6,10 +6,15 @@
 // Every folder below assets/ that contains a character.json is a character,
 // so adding a new cat or dog means adding a folder - no C++ changes.
 //
-//   assets/cats/cat_01/character.json   <- metadata (name, eye positions...)
-//   assets/cats/cat_01/awake.svg        <- idle frame (eye whites, no pupils)
-//   assets/cats/cat_01/blink.svg        <- eyes closed while awake
-//   assets/cats/cat_01/sleep.svg        <- sleeping pose
+//   assets/cats/cat_01/character.json   <- metadata (name, pivots, eye positions...)
+//   assets/cats/cat_01/tail.svg         <- tail layer (wags around its pivot)
+//   assets/cats/cat_01/body.svg         <- body layer (breathes)
+//   assets/cats/cat_01/head.svg         <- head layer, eye whites only (tilts, looks around)
+//   assets/cats/cat_01/head_blink.svg   <- head with eyes closed
+//   assets/cats/cat_01/sleep.svg        <- whole curled-up sleeping pose
+//
+// The awake pet is drawn as three separately animated layers (tail, body,
+// head) so it moves like a cartoon instead of sliding a single picture.
 
 #include <QColor>
 #include <QPointF>
@@ -28,12 +33,22 @@ struct CharacterAsset {
     QString folder;    // absolute folder path
 
     QSizeF viewBox{200, 200};  // coordinate system used by the SVGs and the JSON
-    QString awakeSvg;
-    QString blinkSvg;
+    QString tailSvg;
+    QString bodySvg;
+    QString headSvg;
+    QString headBlinkSvg;
     QString sleepSvg;
 
-    // Eye tracking: pupils are drawn by code on top of the awake frame.
+    // Animation pivots (viewBox coordinates) and motion amounts.
+    QPointF tailPivot{140, 178};
+    QPointF headPivot{100, 122};
+    double tailWagDegrees = 10.0;
+    double tailWagHz = 0.5;
+    double headTiltDegrees = 4.0;
+
+    // Eye tracking: iris and pupil are drawn by code inside the eye whites.
     QVector<QPointF> eyeCenters;
+    QSizeF eyeWhiteRadii{14, 15};
     double irisRadius = 8.0;
     double pupilRadius = 4.0;
     double maxPupilOffset = 3.0;

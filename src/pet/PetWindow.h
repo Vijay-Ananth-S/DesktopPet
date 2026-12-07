@@ -43,7 +43,8 @@ private:
     void rebuildFrames();
     QRectF characterRect() const;           // where the animal is drawn (widget coords)
     QPointF pupilOffset(const QPointF& eyeCenterWidget) const;
-    void drawPupils(QPainter& painter, const QRectF& target);
+    void paintAwake(QPainter& painter);
+    void drawEyes(QPainter& painter);       // painter is in head-layer viewBox coords
     void drawSleepZs(QPainter& painter, const QRectF& target);
 
     PetAnimator* m_animator;
@@ -51,8 +52,9 @@ private:
 
     // SVGs are rendered once into pixmaps; painting a pixmap each frame is far
     // cheaper than re-parsing vector graphics 20 times per second.
-    QPixmap m_awake, m_blink, m_sleep;
+    QPixmap m_tail, m_body, m_head, m_headBlink, m_sleep;
     qreal m_framesDpr = 0;
+    double m_headLook = 0.0;   // smoothed head tilt towards the cursor, degrees
 
     TapCounter m_taps;
     QTimer m_tapTimer;

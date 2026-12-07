@@ -2,19 +2,20 @@
 
 // NotepadWindow.h
 // ---------------
-// The floating notepad: a small always-on-top window with a plain-text
-// editor. It only displays text and reports edits; NotepadController decides
-// what the text means. Closing it just hides it (the pet keeps running).
+// The floating notepad: a modern rounded card (see FloatingCard) with a
+// clean, borderless editor. It only displays text and reports edits;
+// NotepadController decides what the text means. Closing it just hides it.
+
+#include "ui/FloatingCard.h"
 
 #include <QHash>
-#include <QWidget>
 
 class QLabel;
 class QPlainTextEdit;
 
 namespace desktoppet {
 
-class NotepadWindow : public QWidget {
+class NotepadWindow : public FloatingCard {
     Q_OBJECT
 public:
     explicit NotepadWindow(QWidget* parent = nullptr);
@@ -28,20 +29,17 @@ public:
 signals:
     void textEdited(const QString& text);
     void showTodoRequested();
-    void visibilityChanged(bool visible);
-    void geometryChanged();
 
 protected:
-    void closeEvent(QCloseEvent* event) override;
     void showEvent(QShowEvent* event) override;
-    void hideEvent(QHideEvent* event) override;
-    void moveEvent(QMoveEvent* event) override;
-    void resizeEvent(QResizeEvent* event) override;
 
 private:
+    void updateFooter();
+
     QPlainTextEdit* m_editor;
-    QLabel* m_status;
+    QLabel* m_footer;
     QList<QObject*> m_shortcuts;
+    int m_taskCount = 0;
 };
 
 }  // namespace desktoppet

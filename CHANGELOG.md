@@ -6,6 +6,24 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-07
+
+### Changed
+- Redrawn characters in a polished cartoon style: soft shading, fluffy cheeks,
+  fur details, glossy eyes with catch-lights and eyelid shadow.
+- Notepad and To-Do panel redesigned as modern floating cards: rounded
+  corners, soft shadow, custom header with pin and close buttons, stats
+  chips, gradient progress bar, round check-boxes. Follows Windows light/dark
+  mode (Qt 6.5+).
+- Right-click menu restyled to match.
+
+### Added
+- Layered character animation: the tail wags (faster when the cursor is
+  near), the head sways and leans towards the cursor and bobs with breathing.
+- Character folders now hold `tail.svg`, `body.svg`, `head.svg`,
+  `head_blink.svg` and `sleep.svg` plus pivots and motion settings in
+  `character.json`.
+
 ## [1.0.0] - 2026-12-04
 
 ### Added

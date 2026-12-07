@@ -7,30 +7,51 @@
     200,
     200
   ],
-  "frames": {
-    "awake": "awake.svg",
-    "blink": "blink.svg",
+  "layers": {
+    "tail": "tail.svg",
+    "body": "body.svg",
+    "head": "head.svg",
+    "headBlink": "head_blink.svg",
     "sleep": "sleep.svg"
+  },
+  "pivots": {
+    "tail": [
+      138,
+      178
+    ],
+    "head": [
+      100,
+      122
+    ]
+  },
+  "motion": {
+    "tailWagDegrees": 9,
+    "tailWagHz": 0.45,
+    "headTiltDegrees": 4
   },
   "eyes": {
     "centers": [
       [
-        80,
-        84
+        78,
+        78
       ],
       [
-        120,
-        84
+        122,
+        78
       ]
     ],
-    "irisRadius": 8.5,
-    "pupilRadius": 4.5,
-    "maxOffset": 3.5,
-    "irisColor": "#5DBB63",
-    "pupilColor": "#1B1B1F"
+    "whiteRadii": [
+      14,
+      15
+    ],
+    "irisRadius": 10.8,
+    "pupilRadius": 5.6000000000000005,
+    "maxOffset": 4.0,
+    "irisColor": "#62C25A",
+    "pupilColor": "#15131A"
   },
   "sleepBubbleAnchor": [
-    92,
-    100
+    70,
+    118
   ]
 }

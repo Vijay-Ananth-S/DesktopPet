@@ -6,6 +6,8 @@ minutes, and doubles as a floating notepad and To-Do tracker.
 
 ![Characters](docs/images/characters.png)
 
+![Notes and tasks](docs/images/screenshot.png)
+
 ## What it does
 
 | Action | Result |
@@ -31,17 +33,17 @@ You need **64-bit Windows 10/11** and **64-bit Python 3.9 or newer**. No
 compiler, Qt, CMake or Git is needed.
 
 ```bat
-py -m pip install desktoppet-1.0.0-py3-none-win_amd64.whl
+py -m pip install desktoppet-1.1.0-py3-none-win_amd64.whl
 desktoppet
 ```
 
 Upgrade to a new version (your notes and settings are kept):
 
 ```bat
-py -m pip install --upgrade desktoppet-1.1.0-py3-none-win_amd64.whl
+py -m pip install --upgrade desktoppet-1.2.0-py3-none-win_amd64.whl
 ```
 
-No Python? Download `DesktopPet-1.0.0-windows-portable.zip` from the GitHub
+No Python? Download `DesktopPet-1.1.0-windows-portable.zip` from the GitHub
 release instead, unzip it anywhere, and run `desktoppet.exe`.
 
 Full details: [docs/INSTALL.md](docs/INSTALL.md).

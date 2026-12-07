@@ -33,7 +33,7 @@ CMake builds this as three targets:
 | Target | Contents | Depends on |
 |---|---|---|
 | `desktoppet_core` (static lib) | `CharacterManager`, `TapCounter`, `Task`, `TodoManager`, `LineTaskSync`, `DatabaseManager` | SQLite only |
-| `desktoppet_qt` (static lib) | windows, controllers, settings, logging | core + Qt |
+| `desktoppet_qt` (static lib) | windows, controllers, settings, logging, UI theme | core + Qt |
 | `desktoppet` (exe) | `main.cpp`, `Application.cpp` | both |
 
 Source layout (refined from the brief):
@@ -46,6 +46,7 @@ src/
   notepad/   NotepadWindow, NotepadController, LineTaskSync (the diff algorithm)
   todo/      TodoWindow, TodoManager, Task, ITaskStore (storage interface)
   storage/   DatabaseManager (SQLite), SettingsManager (settings.json)
+  ui/        Theme (colours, fonts, light/dark), FloatingCard (modern window shell)
   common/    AppConfig.h, PetState.h, AppPaths, Logger
 assets/      cats/cat_0N/, dogs/dog_0N/  (one folder per character), icons/
 python/      desktoppet/ (the tiny wheel launcher, no app logic)
@@ -143,19 +144,35 @@ folder with a `character.json`:
 ```json
 {
   "id": "cat_01", "name": "Mochi", "species": "cat", "order": 1,
-  "frames": { "awake": "awake.svg", "blink": "blink.svg", "sleep": "sleep.svg" },
-  "eyes": { "centers": [[80, 84], [120, 84]], "irisRadius": 8.5,
-            "pupilRadius": 4.5, "maxOffset": 3.5, "irisColor": "#5DBB63" },
-  "sleepBubbleAnchor": [92, 100]
+  "layers": { "tail": "tail.svg", "body": "body.svg", "head": "head.svg",
+              "headBlink": "head_blink.svg", "sleep": "sleep.svg" },
+  "pivots": { "tail": [138, 178], "head": [100, 122] },
+  "motion": { "tailWagDegrees": 9, "tailWagHz": 0.45, "headTiltDegrees": 4 },
+  "eyes": { "centers": [[78, 78], [122, 78]], "whiteRadii": [14, 15],
+            "irisRadius": 10.8, "pupilRadius": 5.6, "maxOffset": 4.0,
+            "irisColor": "#62C25A" },
+  "sleepBubbleAnchor": [70, 118]
 }
 ```
+
+**Layered animation.** An awake pet is painted as three layers, each with
+its own movement, which is what makes it feel like an animated character:
+
+| Layer | Movement |
+|---|---|
+| `tail.svg` | Rotates around `pivots.tail` on a sine wave; wags 1.8× faster when the cursor is within ~220 px |
+| `body.svg` | Breathing: a slight stretch anchored at the floor |
+| `head.svg` / `head_blink.svg` | Bobs with the breath, sways slowly, and leans towards the cursor (smoothed) |
+| `sleep.svg` | Whole curled-up pose, slow deep breathing, floating "z"s |
 
 To add a sixth animal, copy a folder, edit the SVGs and JSON, and restart.
 No C++ changes are needed.
 
-**Eye tracking.** The `awake.svg` frame has empty eye whites. `PetWindow`
-draws the iris and pupil on top, offset towards `QCursor::pos()` (a read of
-the pointer position, never a system-wide hook). This stops while asleep.
+**Eye tracking.** `head.svg` has empty eye whites. `PetWindow` draws the
+iris (with a gradient and dark rim), the pupil, an eyelid shadow and two
+catch-lights, clipped to the eye white and offset towards `QCursor::pos()`
+(a read of the pointer position, never a system-wide hook). This stops
+while asleep.
 
 **CPU use.** SVGs are rendered once into pixmaps per character. Painting runs
 at 20 fps awake, 8 fps asleep and 40 fps only during the half-second fade.

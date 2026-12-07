@@ -69,20 +69,36 @@ bool CharacterLibrary::loadCharacter(const QString& folder, CharacterAsset* out,
         c.viewBox = QSizeF(vb.at(0).toDouble(200), vb.at(1).toDouble(200));
     }
 
-    const QJsonObject frames = root.value(QStringLiteral("frames")).toObject();
-    c.awakeSvg = dir.filePath(frames.value(QStringLiteral("awake")).toString(QStringLiteral("awake.svg")));
-    c.blinkSvg = dir.filePath(frames.value(QStringLiteral("blink")).toString(QStringLiteral("blink.svg")));
-    c.sleepSvg = dir.filePath(frames.value(QStringLiteral("sleep")).toString(QStringLiteral("sleep.svg")));
-    for (const QString& svg : {c.awakeSvg, c.blinkSvg, c.sleepSvg}) {
+    const QJsonObject layers = root.value(QStringLiteral("layers")).toObject();
+    auto layer = [&](const char* key, const char* fallback) {
+        return dir.filePath(layers.value(QLatin1String(key)).toString(QLatin1String(fallback)));
+    };
+    c.tailSvg = layer("tail", "tail.svg");
+    c.bodySvg = layer("body", "body.svg");
+    c.headSvg = layer("head", "head.svg");
+    c.headBlinkSvg = layer("headBlink", "head_blink.svg");
+    c.sleepSvg = layer("sleep", "sleep.svg");
+    for (const QString& svg : {c.tailSvg, c.bodySvg, c.headSvg, c.headBlinkSvg, c.sleepSvg}) {
         if (!checkSvg(svg, error)) {
             return false;
         }
     }
 
+    const QJsonObject pivots = root.value(QStringLiteral("pivots")).toObject();
+    c.tailPivot = readPoint(pivots.value(QStringLiteral("tail")), c.tailPivot);
+    c.headPivot = readPoint(pivots.value(QStringLiteral("head")), c.headPivot);
+    const QJsonObject motion = root.value(QStringLiteral("motion")).toObject();
+    c.tailWagDegrees = motion.value(QStringLiteral("tailWagDegrees")).toDouble(c.tailWagDegrees);
+    c.tailWagHz = motion.value(QStringLiteral("tailWagHz")).toDouble(c.tailWagHz);
+    c.headTiltDegrees = motion.value(QStringLiteral("headTiltDegrees")).toDouble(c.headTiltDegrees);
+
     const QJsonObject eyes = root.value(QStringLiteral("eyes")).toObject();
     for (const QJsonValue& v : eyes.value(QStringLiteral("centers")).toArray()) {
         c.eyeCenters.push_back(readPoint(v, {}));
     }
+    const QPointF radii = readPoint(eyes.value(QStringLiteral("whiteRadii")),
+                                    QPointF(c.eyeWhiteRadii.width(), c.eyeWhiteRadii.height()));
+    c.eyeWhiteRadii = QSizeF(radii.x(), radii.y());
     c.irisRadius = eyes.value(QStringLiteral("irisRadius")).toDouble(c.irisRadius);
     c.pupilRadius = eyes.value(QStringLiteral("pupilRadius")).toDouble(c.pupilRadius);
     c.maxPupilOffset = eyes.value(QStringLiteral("maxOffset")).toDouble(c.maxPupilOffset);

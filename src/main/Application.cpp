@@ -13,6 +13,7 @@
 #include "storage/SettingsManager.h"
 #include "todo/TodoManager.h"
 #include "todo/TodoWindow.h"
+#include "ui/Theme.h"
 
 #include <QActionGroup>
 #include <QCommandLineParser>
@@ -260,6 +261,14 @@ void Application::createMenus()
 {
     // One menu, used both for right-click on the pet and the tray icon.
     m_menu = std::make_unique<QMenu>();
+    const Theme& th = Theme::current();
+    m_menu->setFont(Theme::uiFont(13));
+    m_menu->setStyleSheet(QStringLiteral(
+        "QMenu { background:%1; color:%2; border:1px solid %3; border-radius:10px; padding:6px; }"
+        "QMenu::item { padding:7px 22px 7px 12px; border-radius:6px; }"
+        "QMenu::item:selected { background:%4; color:%5; }"
+        "QMenu::separator { height:1px; background:%3; margin:5px 8px; }")
+        .arg(th.window.name(), th.text.name(), th.border.name(), th.accentSoft.name(), th.accent.name()));
     m_menu->addAction(QObject::tr("Open notepad"), [this] { openNotepad(); });
     m_menu->addAction(QObject::tr("Show To-Do panel"), [this] { showTodo(); });
     m_menu->addSeparator();

@@ -87,11 +87,13 @@ PATCH for fixes.
 ## Adding a character
 
 1. Copy `assets\cats\cat_01` to e.g. `assets\cats\cat_04`.
-2. Edit the three SVGs (any vector editor, e.g. Inkscape; keep the 200×200
-   viewBox). `awake.svg` must have **empty eye whites**, because the app draws
-   the pupils.
-3. In `character.json`, set a new `id`, `name` and `order`, and adjust `eyes.centers`
-   if you moved the eyes.
+2. Edit the five SVG layers (any vector editor, e.g. Inkscape; keep the
+   200×200 viewBox and draw every layer in the same position):
+   `tail.svg`, `body.svg`, `head.svg` (eye whites **empty**, because the app draws
+   the irises and pupils), `head_blink.svg` and `sleep.svg`.
+3. In `character.json`, set a new `id`, `name` and `order`. Adjust
+   `eyes.centers` / `eyes.whiteRadii` if you moved the eyes, `pivots.tail`
+   (where the tail joins the body) and `motion` (how fast the tail wags).
 4. Run `scripts\test.bat`. The `Assets` test validates every character.
 
 ## Troubleshooting

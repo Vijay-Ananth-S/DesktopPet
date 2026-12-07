@@ -21,6 +21,8 @@ TEST(Assets, AtLeastFiveValidCharacters)
         EXPECT_FALSE(c.name.isEmpty());
         EXPECT_EQ(c.eyeCenters.size(), 2) << c.id.toStdString();
         EXPECT_TRUE(c.irisColor.isValid());
+        EXPECT_LT(c.irisRadius, c.eyeWhiteRadii.width()) << "iris must fit inside the eye";
+        EXPECT_GT(c.tailWagHz, 0.0);
         ids.insert(c.id);
     }
     EXPECT_EQ(ids.size(), chars.size()) << "character ids must be unique";

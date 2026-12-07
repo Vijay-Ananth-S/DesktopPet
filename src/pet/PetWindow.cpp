@@ -8,8 +8,10 @@
 #include <QFont>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QPainterPath>
 #include <QSvgRenderer>
 
+#include <algorithm>
 #include <cmath>
 
 namespace desktoppet {
@@ -66,10 +68,13 @@ QRectF PetWindow::characterRect() const
 void PetWindow::rebuildFrames()
 {
     const qreal dpr = devicePixelRatioF();
+    // Layers rotate and scale a little every frame, so render them at 1.5x
+    // the screen resolution to keep edges crisp after transformation.
+    const qreal scale = dpr * 1.5;
     const QSize logical = characterRect().size().toSize();
     auto render = [&](const QString& path) {
-        QPixmap pm(logical * dpr);
-        pm.setDevicePixelRatio(dpr);
+        QPixmap pm(logical * scale);
+        pm.setDevicePixelRatio(scale);
         pm.fill(Qt::transparent);
         QSvgRenderer svg(path);
         QPainter p(&pm);
@@ -77,8 +82,10 @@ void PetWindow::rebuildFrames()
         svg.render(&p, QRectF(QPointF(0, 0), QSizeF(logical)));
         return pm;
     };
-    m_awake = render(m_character.awakeSvg);
-    m_blink = render(m_character.blinkSvg);
+    m_tail = render(m_character.tailSvg);
+    m_body = render(m_character.bodySvg);
+    m_head = render(m_character.headSvg);
+    m_headBlink = render(m_character.headBlinkSvg);
     m_sleep = render(m_character.sleepSvg);
     m_framesDpr = dpr;
 }
@@ -97,26 +104,77 @@ void PetWindow::paintEvent(QPaintEvent*)
     painter.setRenderHint(QPainter::SmoothPixmapTransform);
     painter.setOpacity(m_animator->opacity());
 
-    // Breathing: scale around the bottom-centre so the paws stay on the "floor".
     const QRectF base = characterRect();
-    const double s = m_animator->breathScale();
-    const QPointF anchor(base.center().x(), base.bottom());
-    painter.translate(anchor);
-    painter.scale(2.0 - s, s);  // a little taller, a little narrower
-    painter.translate(-anchor);
-
-    const bool sleeping = m_animator->state() == PetState::Sleeping;
-    if (sleeping) {
-        painter.drawPixmap(base.topLeft(), m_sleep);
+    if (m_animator->state() == PetState::Sleeping) {
+        // Breathing: scale around the bottom-centre so the pet stays on the "floor".
+        const double s = m_animator->breathScale();
+        const QPointF anchor(base.center().x(), base.bottom());
+        painter.translate(anchor);
+        painter.scale(2.0 - s, s);
+        painter.translate(-anchor);
+        painter.drawPixmap(base, m_sleep, QRectF(m_sleep.rect()));
         painter.resetTransform();
-        painter.setOpacity(m_animator->opacity());
         drawSleepZs(painter, base);
-    } else if (m_animator->isBlinking()) {
-        painter.drawPixmap(base.topLeft(), m_blink);
-    } else {
-        painter.drawPixmap(base.topLeft(), m_awake);
-        drawPupils(painter, base);
+        return;
     }
+    paintAwake(painter);
+}
+
+void PetWindow::paintAwake(QPainter& painter)
+{
+    // From here on we work in the SVG's own coordinates (0..200), so pivots
+    // from character.json can be used directly.
+    const QRectF base = characterRect();
+    const QSizeF vb = m_character.viewBox;
+    const QRectF full(QPointF(0, 0), vb);
+    painter.translate(base.topLeft());
+    painter.scale(base.width() / vb.width(), base.height() / vb.height());
+
+    const double t = m_animator->seconds();
+    const double breath = m_animator->breathScale();
+    constexpr double kTwoPi = 6.28318530717958647692;
+
+    // Where is the cursor relative to the pet? Used for the tail and head.
+    const QPointF centreGlobal = mapToGlobal(base.center().toPoint());
+    const QPointF toCursor = QCursor::pos() - centreGlobal;
+    const bool cursorNear = std::hypot(toCursor.x(), toCursor.y()) < 220.0;
+
+    // 1. Tail: a sine-wave wag around its base. Wags faster when you come close.
+    const double wagHz = m_character.tailWagHz * (cursorNear ? 1.8 : 1.0);
+    const double tailAngle = m_character.tailWagDegrees * std::sin(kTwoPi * wagHz * t);
+    painter.save();
+    painter.translate(m_character.tailPivot);
+    painter.rotate(tailAngle);
+    painter.translate(-m_character.tailPivot);
+    painter.drawPixmap(full, m_tail, QRectF(m_tail.rect()));
+    painter.restore();
+
+    // 2. Body: breathing (a little taller and narrower, anchored at the floor).
+    const QPointF floor(vb.width() / 2, vb.height() * 0.96);
+    painter.save();
+    painter.translate(floor);
+    painter.scale(2.0 - breath, breath);
+    painter.translate(-floor);
+    painter.drawPixmap(full, m_body, QRectF(m_body.rect()));
+    painter.restore();
+
+    // 3. Head: rides up and down with the breath, sways gently, and leans
+    //    towards the cursor. The lean is smoothed so it never snaps.
+    const double lookTarget = std::clamp(toCursor.x() / 400.0, -1.0, 1.0) * m_character.headTiltDegrees;
+    m_headLook += (lookTarget - m_headLook) * 0.12;
+    const double sway = 0.5 * m_character.headTiltDegrees * std::sin(kTwoPi * t / 6.0);
+    painter.save();
+    painter.translate(0, -(breath - 1.0) * 120.0);
+    painter.translate(m_character.headPivot);
+    painter.rotate(m_headLook + sway);
+    painter.translate(-m_character.headPivot);
+    if (m_animator->isBlinking()) {
+        painter.drawPixmap(full, m_headBlink, QRectF(m_headBlink.rect()));
+    } else {
+        painter.drawPixmap(full, m_head, QRectF(m_head.rect()));
+        drawEyes(painter);
+    }
+    painter.restore();
 }
 
 QPointF PetWindow::pupilOffset(const QPointF& eyeCenterWidget) const
@@ -135,27 +193,56 @@ QPointF PetWindow::pupilOffset(const QPointF& eyeCenterWidget) const
     return delta / distance * reach;
 }
 
-void PetWindow::drawPupils(QPainter& painter, const QRectF& target)
+void PetWindow::drawEyes(QPainter& painter)
 {
-    // Map from the SVG's viewBox (e.g. 200x200) to the on-screen rect.
-    const double sx = target.width() / m_character.viewBox.width();
-    const double sy = target.height() / m_character.viewBox.height();
-    painter.save();
-    painter.translate(target.topLeft());
-    painter.scale(sx, sy);
+    const double rx = m_character.eyeWhiteRadii.width();
+    const double ry = m_character.eyeWhiteRadii.height();
+    const double ir = m_character.irisRadius;
+    const QColor iris = m_character.irisColor;
+
     painter.setPen(Qt::NoPen);
     for (const QPointF& eye : m_character.eyeCenters) {
-        const QPointF eyeWidget = target.topLeft() + QPointF(eye.x() * sx, eye.y() * sy);
-        const QPointF offset = pupilOffset(eyeWidget);
-        const QPointF c = eye + offset;
-        painter.setBrush(m_character.irisColor);
-        painter.drawEllipse(c, m_character.irisRadius, m_character.irisRadius);
+        // The painter already contains the head's movement, so mapping the
+        // eye through it gives its true on-screen position.
+        const QPointF eyeWidget = painter.transform().map(eye);
+        const QPointF c = eye + pupilOffset(eyeWidget);
+
+        painter.save();
+        // Clip to the eye white so the iris slides "under" the eyelids.
+        QPainterPath white;
+        white.addEllipse(eye, rx - 1.1, ry - 1.1);
+        painter.setClipPath(white);
+
+        // Iris: darker rim, lighter towards the bottom - like light passing through.
+        QRadialGradient irisGrad(c + QPointF(0, ir * 0.35), ir * 1.1);
+        irisGrad.setColorAt(0.0, iris.lighter(160));
+        irisGrad.setColorAt(0.55, iris);
+        irisGrad.setColorAt(1.0, iris.darker(170));
+        painter.setBrush(irisGrad);
+        painter.drawEllipse(c, ir, ir);
+        painter.setBrush(Qt::NoBrush);
+        painter.setPen(QPen(iris.darker(220), 1.1));
+        painter.drawEllipse(c, ir, ir);
+        painter.setPen(Qt::NoPen);
+
+        // Pupil.
         painter.setBrush(m_character.pupilColor);
         painter.drawEllipse(c, m_character.pupilRadius, m_character.pupilRadius);
-        painter.setBrush(QColor(255, 255, 255, 230));  // tiny highlight = "alive" look
-        painter.drawEllipse(c + QPointF(-2.6, -2.8), 2.0, 2.0);
+
+        // Upper-lid shadow gives the eye depth.
+        QLinearGradient lid(eye - QPointF(0, ry), eye);
+        lid.setColorAt(0.0, QColor(20, 20, 40, 90));
+        lid.setColorAt(1.0, QColor(20, 20, 40, 0));
+        painter.setBrush(lid);
+        painter.drawEllipse(eye, rx, ry);
+
+        // Catch-lights: one big, one small. These make eyes look "alive".
+        painter.setBrush(QColor(255, 255, 255, 240));
+        painter.drawEllipse(c + QPointF(-ir * 0.38, -ir * 0.42), ir * 0.34, ir * 0.30);
+        painter.setBrush(QColor(255, 255, 255, 200));
+        painter.drawEllipse(c + QPointF(ir * 0.40, ir * 0.38), ir * 0.14, ir * 0.14);
+        painter.restore();
     }
-    painter.restore();
 }
 
 void PetWindow::drawSleepZs(QPainter& painter, const QRectF& target)
