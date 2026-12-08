@@ -82,6 +82,13 @@ jobs:
           Stop-Process $p
           Get-Content "$env:RUNNER_TEMP\pet\logs\desktoppet.log"
 
+      - name: Check build_code.bat (the one-click script)
+        shell: cmd
+        run: |
+          set QT_DIR=%QT_ROOT_DIR%
+          call build_code.bat --no-pause || exit /b 1
+          dir output\desktoppet-*.whl || exit /b 1
+
       - uses: actions/upload-artifact@v4
         with:
           name: desktoppet-windows
