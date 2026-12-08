@@ -126,9 +126,11 @@ jobs:
             if (!(Test-Path "$bin\$f")) { throw "$f missing from wheel" }
           }
           Get-ChildItem -Recurse $bin -Include *.dll | ForEach-Object { $_.FullName.Substring($bin.Length) }
+          # The runner has no screen: borrow Qt's "offscreen" plugin for this test only
+          # (real users get platforms\qwindows.dll, which is in the wheel).
+          Copy-Item C:\Qt\6.8.3\mingw_64\plugins\platforms\qoffscreen.dll "$bin\platforms\"
           $env:QT_QPA_PLATFORM = "offscreen"
           $env:QT_FORCE_STDERR_LOGGING = "1"
-          $env:QT_DEBUG_PLUGINS = "1"
           # Plain PATH without any compiler, like a normal user's PC.
           $env:PATH = "C:\Windows\system32;C:\Windows"
           $p = Start-Process "$bin\desktoppet.exe" -ArgumentList "--data-dir", "$env:RUNNER_TEMP\pet" -PassThru -RedirectStandardError "$env:RUNNER_TEMP\err.txt" -RedirectStandardOutput "$env:RUNNER_TEMP\out.txt"
