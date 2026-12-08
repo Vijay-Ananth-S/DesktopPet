@@ -226,8 +226,10 @@ build_code.bat
 ```
 It does everything in order and stops with a clear message if something is missing:
 
-1. **Checks your tools**: Qt, the Visual Studio C++ compiler, CMake, Ninja and Python 3.9+.
-   Anything missing is listed with the `winget` command that installs it.
+1. **Checks your tools**: Python 3.9+, Qt, a C++ compiler, CMake and Ninja.
+   Anything missing is listed with the command that installs it. The compiler can be
+   **Visual Studio (MSVC)** or the free **MinGW (GCC)**; it picks whichever Qt kit you have
+   in `C:\Qt` (MSVC first if both work).
 2. **Builds** the app (Release).
 3. **Runs the 51 unit tests**. No wheel is made if one fails.
 4. **Makes the wheel** in the `output\` folder (old wheels there are deleted first).
@@ -243,6 +245,18 @@ Options:
 | `build_code.bat` | Check, build, test, make the wheel |
 | `build_code.bat --skip-tests` | The same without the tests (faster) |
 | `build_code.bat --install` | Also installs the new wheel with pip at the end |
+| `build_code.bat --setup` | First downloads Qt 6.8.3 for MinGW and the matching MinGW 13.1 compiler into `C:\Qt` (plus CMake and Ninja if missing). Needed once, about 1.5 GB |
+| `build_code.bat --mingw` / `--msvc` | Choose the compiler yourself |
+
+**Using MinGW instead of Visual Studio.** If you don't have Visual Studio, you don't need the
+Qt installer or B1/B2 at all. Install Python and Git, then run once:
+```bat
+build_code.bat --setup
+```
+It downloads Qt and its own MinGW into `C:\Qt` (your other MinGW is left alone, because Qt only
+works reliably with the GCC it was built with), then builds the wheel. After that, plain
+`build_code.bat` is enough. The MinGW wheel contains the GCC runtime DLLs, so it installs and
+runs like the Visual Studio one.
 
 You can also double-click `build_code.bat` in Explorer; the window waits for a key at the end so
 you can read the result. Quit a running pet (3 taps) before `--install`, because Windows can't
@@ -293,6 +307,7 @@ py -m pip install --upgrade desktoppet-1.3.0-py3-none-win_amd64.whl
 
 | Problem | Fix |
 |---|---|
+| `Qt was not found` from `build_code.bat` | Run `build_code.bat --setup` (MinGW), or set `QT_DIR` to your Qt kit folder, e.g. `set QT_DIR=C:\Qt\6.8.3\mingw_64`. |
 | `[ERROR] Qt not found at "C:\Qt\6.8.3\msvc2022_64"` | Run step B2 again. Check `echo %QT_DIR%`, and open a new Command Prompt after `setx`. |
 | `[ERROR] Visual Studio 2022 Build Tools not found` | Run the last `winget` command in B1 again, and make sure it finished. |
 | `'cmake' is not recognized` | Open a new Command Prompt. If that doesn't help, run `winget install Kitware.CMake` again. |

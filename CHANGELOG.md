@@ -10,6 +10,9 @@ All notable changes to this project are documented here. The format follows
 - `build_code.bat`: one command (or double-click) that checks the tools, builds,
   runs the tests and writes a fresh wheel to `output\`, then prints its path
   and the pip install command. Options `--skip-tests` and `--install`.
+- MinGW (GCC) support: `build_code.bat --setup` downloads Qt 6.8.3 for MinGW and
+  the matching MinGW 13.1; new `windows-mingw-*` CMake presets; the GCC runtime DLLs
+  are packed into the wheel.
 - VS Code tasks: Ctrl+Shift+B runs `build_code.bat`; "Build .whl" and "Run pet"
   status-bar buttons with the recommended Tasks extension.
 
