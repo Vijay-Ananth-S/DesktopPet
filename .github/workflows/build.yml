@@ -125,13 +125,19 @@ jobs:
           foreach ($f in "desktoppet.exe", "platforms\qwindows.dll", "imageformats\qsvg.dll", "libstdc++-6.dll", "libgcc_s_seh-1.dll", "libwinpthread-1.dll") {
             if (!(Test-Path "$bin\$f")) { throw "$f missing from wheel" }
           }
+          Get-ChildItem -Recurse $bin -Include *.dll | ForEach-Object { $_.FullName.Substring($bin.Length) }
           $env:QT_QPA_PLATFORM = "offscreen"
+          $env:QT_FORCE_STDERR_LOGGING = "1"
+          $env:QT_DEBUG_PLUGINS = "1"
           # Plain PATH without any compiler, like a normal user's PC.
           $env:PATH = "C:\Windows\system32;C:\Windows"
-          $p = Start-Process "$bin\desktoppet.exe" -ArgumentList "--data-dir", "$env:RUNNER_TEMP\pet" -PassThru
-          Start-Sleep -Seconds 5
-          if ($p.HasExited) { throw "desktoppet.exe exited early with code $($p.ExitCode)" }
-          Stop-Process $p
+          $p = Start-Process "$bin\desktoppet.exe" -ArgumentList "--data-dir", "$env:RUNNER_TEMP\pet" -PassThru -RedirectStandardError "$env:RUNNER_TEMP\err.txt" -RedirectStandardOutput "$env:RUNNER_TEMP\out.txt"
+          Start-Sleep -Seconds 8
+          $exited = $p.HasExited
+          if (!$exited) { Stop-Process $p; Start-Sleep -Seconds 1 }
+          Get-Content "$env:RUNNER_TEMP\err.txt" -ErrorAction SilentlyContinue | Select-Object -Last 60
+          if ($exited) { throw "desktoppet.exe exited early with code $($p.ExitCode)" }
+          if (!(Test-Path "$env:RUNNER_TEMP\pet\logs\desktoppet.log")) { throw "the app wrote no log - it did not start properly" }
           Get-Content "$env:RUNNER_TEMP\pet\logs\desktoppet.log"
 
       - uses: actions/upload-artifact@v4
