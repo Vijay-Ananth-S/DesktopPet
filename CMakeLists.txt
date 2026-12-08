@@ -154,8 +154,18 @@ if(WIN32)
 
     # The Microsoft C++ runtime DLLs, copied app-locally, so colleagues don't
     # need to install the "Visual C++ Redistributable".
-    set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION ${DESKTOPPET_BIN_DIR})
-    include(InstallRequiredSystemLibraries)
+    if(MSVC)
+        set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION ${DESKTOPPET_BIN_DIR})
+        include(InstallRequiredSystemLibraries)
+    elseif(MINGW)
+        # MinGW builds need the GCC runtime DLLs next to the exe instead.
+        get_filename_component(_mingw_bin "${CMAKE_CXX_COMPILER}" DIRECTORY)
+        foreach(_dll libgcc_s_seh-1.dll libstdc++-6.dll libwinpthread-1.dll)
+            if(EXISTS "${_mingw_bin}/${_dll}")
+                install(FILES "${_mingw_bin}/${_dll}" DESTINATION ${DESKTOPPET_BIN_DIR})
+            endif()
+        endforeach()
+    endif()
 endif()
 
 # --- Tests -------------------------------------------------------------------

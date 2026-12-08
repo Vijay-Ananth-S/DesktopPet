@@ -101,6 +101,44 @@ jobs:
           files: dist/*
           generate_release_notes: true
 
+  # The MinGW route, exactly as a new PC runs it: build_code.bat --setup
+  # downloads Qt for MinGW + the matching GCC, then builds, tests and makes the wheel.
+  windows-mingw:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: build_code.bat --setup (MinGW)
+        shell: cmd
+        run: call build_code.bat --setup --no-pause
+
+      - name: Smoke-test the MinGW wheel
+        shell: pwsh
+        run: |
+          python -m venv C:\wheeltest
+          C:\wheeltest\Scripts\python -m pip install (Get-ChildItem output\*.whl).FullName
+          $bin = "C:\wheeltest\Lib\site-packages\desktoppet\bin"
+          foreach ($f in "desktoppet.exe", "platforms\qwindows.dll", "imageformats\qsvg.dll", "libstdc++-6.dll", "libgcc_s_seh-1.dll", "libwinpthread-1.dll") {
+            if (!(Test-Path "$bin\$f")) { throw "$f missing from wheel" }
+          }
+          $env:QT_QPA_PLATFORM = "offscreen"
+          # Plain PATH without any compiler, like a normal user's PC.
+          $env:PATH = "C:\Windows\system32;C:\Windows"
+          $p = Start-Process "$bin\desktoppet.exe" -ArgumentList "--data-dir", "$env:RUNNER_TEMP\pet" -PassThru
+          Start-Sleep -Seconds 5
+          if ($p.HasExited) { throw "desktoppet.exe exited early with code $($p.ExitCode)" }
+          Stop-Process $p
+          Get-Content "$env:RUNNER_TEMP\pet\logs\desktoppet.log"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktoppet-windows-mingw
+          path: output/*.whl
+
   linux-tests:
     # Fast check of the platform-independent logic on every push.
     runs-on: ubuntu-24.04
