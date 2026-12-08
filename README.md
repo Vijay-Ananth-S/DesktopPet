@@ -58,6 +58,9 @@ Full details: [docs/INSTALL.md](docs/INSTALL.md).
 
 ## Develop
 
+**New here? Start with [docs/WINDOWS-GUIDE.md](docs/WINDOWS-GUIDE.md)**, a step-by-step guide
+for downloading, building and installing the pet on Windows.
+
 * [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the app is put together (start here)
 * [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): setting up VS Code, building, testing, releasing
 * [docs/TESTING.md](docs/TESTING.md): the manual pre-release checklist

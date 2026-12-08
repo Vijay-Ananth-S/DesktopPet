@@ -7,6 +7,8 @@ rem ---------------------------------------------------------------------------
 setlocal
 cd /d "%~dp0.."
 call scripts\test.bat release || (echo [ERROR] Tests failed - not packaging. & exit /b 1)
+rem test.bat ran in its own scope, so load Qt + the compiler again for the wheel build.
+call scripts\env.bat || exit /b 1
 
 for /f "usebackq tokens=*" %%v in (`powershell -NoProfile -Command "(Select-String -Path CMakeLists.txt -Pattern 'project\(DesktopPet VERSION ([0-9.]+)').Matches[0].Groups[1].Value"`) do set "VERSION=%%v"
 echo Packaging Desktop Pet %VERSION%
