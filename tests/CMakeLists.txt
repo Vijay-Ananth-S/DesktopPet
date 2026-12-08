@@ -18,6 +18,8 @@ add_executable(desktoppet_tests
     TodoManagerTest.cpp
     LineTaskSyncTest.cpp
     DatabaseManagerTest.cpp
+    ReminderTest.cpp
+    IdleTrackerTest.cpp
 )
 target_link_libraries(desktoppet_tests PRIVATE desktoppet_core GTest::gtest_main)
 gtest_discover_tests(desktoppet_tests DISCOVERY_MODE PRE_TEST)

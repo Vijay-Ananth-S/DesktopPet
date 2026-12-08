@@ -91,6 +91,9 @@ bool SettingsManager::load()
     s.notepad = windowFromJson(o.value("notepad"), d.notepad);
     s.todo = windowFromJson(o.value("todo"), d.todo);
     s.todoOnTop = o.value("todoOnTop").toBool(d.todoOnTop);
+    s.wander = o.value("wander").toBool(d.wander);
+    s.chatty = o.value("chatty").toBool(d.chatty);
+    s.napAfterMinutes = qBound(0, o.value("napAfterMinutes").toInt(d.napAfterMinutes), 24 * 60);
     const QJsonObject keys = o.value("shortcuts").toObject();
     for (auto it = keys.begin(); it != keys.end(); ++it) {
         s.shortcuts.insert(it.key(), it.value().toString());
@@ -120,6 +123,9 @@ bool SettingsManager::saveNow()
         {"notepad", windowToJson(s.notepad)},
         {"todo", windowToJson(s.todo)},
         {"todoOnTop", s.todoOnTop},
+        {"wander", s.wander},
+        {"chatty", s.chatty},
+        {"napAfterMinutes", s.napAfterMinutes},
         {"shortcuts", keys},
     };
     if (s.petPosition) {

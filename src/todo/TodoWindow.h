@@ -16,6 +16,7 @@ class QLabel;
 class QListWidget;
 class QListWidgetItem;
 class QProgressBar;
+class QPushButton;
 
 namespace desktoppet {
 
@@ -30,12 +31,20 @@ signals:
     void completionToggled(desktoppet::TaskId id, bool completed);
     void editRequested(desktoppet::TaskId id, const QString& text);
     void deleteRequested(desktoppet::TaskId id);
+    void clearCompletedRequested();
 
 private:
     void onItemChanged(QListWidgetItem* item);
     void deleteSelected();
     void showItemMenu(const QPoint& pos);
     QLabel* makeChip(const QString& caption);
+    void rebuildList();
+
+    enum class Filter { All, Active, Done };
+    Filter m_filter = Filter::All;
+    std::vector<Task> m_tasks;   // last tasks received, before filtering
+    QPushButton* m_clearDone;
+    QList<QPushButton*> m_filterButtons;
 
     QLabel* m_total;
     QLabel* m_done;

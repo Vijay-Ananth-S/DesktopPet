@@ -1,6 +1,10 @@
 #include "TodoWindow.h"
 
+#include "reminders/Reminder.h"
 #include "ui/Theme.h"
+
+#include <QButtonGroup>
+#include <QIcon>
 
 #include <QHBoxLayout>
 #include <QKeySequence>
@@ -86,12 +90,51 @@ TodoWindow::TodoWindow(QWidget* parent)
     m_empty->setFont(Theme::uiFont(13));
     m_empty->setStyleSheet(QStringLiteral("color:%1; padding:24px;").arg(Theme::rgba(th.muted)));
 
-    auto* hint = new QLabel(tr("Tick to complete · double-click to edit · Del to remove"), this);
+    // --- Filter tabs (All / Active / Done) and "Clear completed" ---------------
+    auto* filters = new QHBoxLayout;
+    filters->setSpacing(4);
+    auto* group = new QButtonGroup(this);
+    const QString tabStyle = QStringLiteral(
+        "QPushButton { background:transparent; color:%1; border:none; border-radius:8px; padding:5px 10px; }"
+        "QPushButton:hover { background:%2; }"
+        "QPushButton:checked { background:%3; color:%4; font-weight:600; }")
+        .arg(Theme::rgba(th.muted), Theme::rgba(th.surfaceHover), Theme::rgba(th.accentSoft),
+             Theme::rgba(th.accent));
+    int index = 0;
+    for (const QString& name : {tr("All"), tr("Active"), tr("Done")}) {
+        auto* b = new QPushButton(name, this);
+        b->setCheckable(true);
+        b->setChecked(index == 0);
+        b->setCursor(Qt::PointingHandCursor);
+        b->setFont(Theme::uiFont(12));
+        b->setStyleSheet(tabStyle);
+        group->addButton(b, index++);
+        filters->addWidget(b);
+        m_filterButtons.push_back(b);
+    }
+    connect(group, &QButtonGroup::idClicked, this, [this](int id) {
+        m_filter = static_cast<Filter>(id);
+        rebuildList();
+    });
+    filters->addStretch(1);
+    m_clearDone = new QPushButton(tr("Clear completed"), this);
+    m_clearDone->setCursor(Qt::PointingHandCursor);
+    m_clearDone->setFont(Theme::uiFont(12));
+    m_clearDone->setStyleSheet(QStringLiteral(
+        "QPushButton { background:transparent; color:%1; border:none; padding:5px 6px; }"
+        "QPushButton:hover { color:#E5484D; }"
+        "QPushButton:disabled { color:%2; }")
+        .arg(Theme::rgba(th.muted), Theme::rgba(th.border)));
+    connect(m_clearDone, &QPushButton::clicked, this, &TodoWindow::clearCompletedRequested);
+    filters->addWidget(m_clearDone);
+
+    auto* hint = new QLabel(tr("Double-click to edit \u00B7 type @18:30 for a reminder"), this);
     hint->setFont(Theme::uiFont(11));
     hint->setStyleSheet(QStringLiteral("color:%1;").arg(Theme::rgba(th.muted)));
 
     contentLayout()->addLayout(chips);
     contentLayout()->addWidget(m_progress);
+    contentLayout()->addLayout(filters);
     contentLayout()->addWidget(m_list, 1);
     contentLayout()->addWidget(m_empty, 1);
     contentLayout()->addWidget(hint);
@@ -130,30 +173,52 @@ void TodoWindow::refresh(const std::vector<Task>& tasks, const TaskStats& stats)
     setSubtitle(stats.total == 0 ? tr("Nothing planned yet")
                 : stats.pending == 0 ? tr("All done - nice work! \U0001F389")
                                      : tr("%1 of %2 done").arg(stats.completed).arg(stats.total));
-    m_empty->setVisible(tasks.empty());
-    m_list->setVisible(!tasks.empty());
+    m_clearDone->setEnabled(stats.completed > 0);
+    m_tasks = tasks;
+    rebuildList();
+}
+
+void TodoWindow::rebuildList()
+{
+    const Theme& th = Theme::current();
+    std::vector<const Task*> visible;
+    for (const Task& t : m_tasks) {
+        if (m_filter == Filter::All || (m_filter == Filter::Done) == t.completed) {
+            visible.push_back(&t);
+        }
+    }
+    m_empty->setText(m_tasks.empty()            ? tr("No tasks yet.\nTap your pet and start typing \U0001F43E")
+                     : m_filter == Filter::Done ? tr("Nothing completed yet.")
+                                                : tr("All clear! \U0001F389"));
+    m_empty->setVisible(visible.empty());
+    m_list->setVisible(!visible.empty());
 
     // Remember selection and scroll so a refresh doesn't jump around.
     const QVariant selectedId = m_list->currentItem() ? m_list->currentItem()->data(kIdRole) : QVariant();
     const int scroll = m_list->verticalScrollBar()->value();
 
+    static const QIcon clock(QStringLiteral(":/ui/clock.svg"));
     QSignalBlocker block(m_list);  // rebuilding must not look like user edits
     m_list->clear();
-    for (const Task& t : tasks) {
-        const QString text = QString::fromStdString(t.text);
+    for (const Task* t : visible) {
+        const QString text = QString::fromStdString(t->text);
         auto* item = new QListWidgetItem(text, m_list);
         item->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable | Qt::ItemIsUserCheckable
                        | Qt::ItemIsEditable);
-        item->setCheckState(t.completed ? Qt::Checked : Qt::Unchecked);
-        item->setData(kIdRole, QVariant::fromValue<qlonglong>(t.id));
+        item->setCheckState(t->completed ? Qt::Checked : Qt::Unchecked);
+        item->setData(kIdRole, QVariant::fromValue<qlonglong>(t->id));
         item->setData(kTextRole, text);
-        item->setData(kDoneRole, t.completed);
+        item->setData(kDoneRole, t->completed);
+        if (const auto when = ReminderParser::parse(t->text)) {
+            item->setIcon(clock);  // reminder badge
+            item->setToolTip(tr("Reminder at %1").arg(QString::fromStdString(ReminderParser::format(*when))));
+        }
         // Completed = muted + strikethrough; pending = normal text.
         QFont f = m_list->font();
-        f.setStrikeOut(t.completed);
+        f.setStrikeOut(t->completed);
         item->setFont(f);
-        item->setForeground(t.completed ? th.muted : th.text);
-        if (selectedId.isValid() && selectedId.toLongLong() == t.id) {
+        item->setForeground(t->completed ? th.muted : th.text);
+        if (selectedId.isValid() && selectedId.toLongLong() == t->id) {
             m_list->setCurrentItem(item);
         }
     }

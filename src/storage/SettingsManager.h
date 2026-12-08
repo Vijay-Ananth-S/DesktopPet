@@ -37,6 +37,9 @@ struct Settings {
     WindowState notepad;
     WindowState todo{std::nullopt, true};  // To-Do panel visible by default
     bool todoOnTop = true;
+    bool wander = true;            // pet takes short walks
+    bool chatty = true;            // speech bubbles (reminders always show)
+    int napAfterMinutes = 10;      // auto-nap when the mouse is still; 0 = never
     // In-app shortcuts only (never global hooks). Values use Qt's
     // QKeySequence text format, e.g. "Ctrl+T".
     QHash<QString, QString> shortcuts{

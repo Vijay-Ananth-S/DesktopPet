@@ -7,7 +7,10 @@
 #include "notepad/NotepadWindow.h"
 #include "pet/CharacterLibrary.h"
 #include "pet/PetAnimator.h"
+#include "pet/PetBehaviour.h"
 #include "pet/PetController.h"
+#include "pet/SpeechBubble.h"
+#include "reminders/ReminderService.h"
 #include "pet/PetWindow.h"
 #include "storage/DatabaseManager.h"
 #include "storage/SettingsManager.h"
@@ -136,6 +139,7 @@ bool Application::initialise()
         return false;
     }
     createNotepadAndTodo();
+    createBehaviours();
     createMenus();
     restoreWindows();
 
@@ -153,6 +157,7 @@ bool Application::initialise()
     if (!m_pendingNotice.isEmpty()) {
         QTimer::singleShot(1500, [this] { notify(m_pendingNotice); });
     }
+    QTimer::singleShot(1200, m_behaviour.get(), &PetBehaviour::greet);
     return true;
 }
 
@@ -233,8 +238,18 @@ void Application::createNotepadAndTodo()
     m_todoWindow->refresh(m_todo->tasks(), m_todo->stats());
 
     // Panel -> tasks
-    QObject::connect(m_todoWindow.get(), &TodoWindow::completionToggled,
-                     [this](TaskId id, bool done) { m_todo->setCompleted(id, done); });
+    QObject::connect(m_todoWindow.get(), &TodoWindow::completionToggled, [this](TaskId id, bool done) {
+        if (m_todo->setCompleted(id, done) && done) {
+            m_behaviour->celebrate(m_todo->stats().pending == 0);  // the pet cheers you on
+        }
+    });
+    QObject::connect(m_todoWindow.get(), &TodoWindow::clearCompletedRequested, [this] {
+        for (const Task& t : m_todo->tasks()) {
+            if (t.completed) {
+                m_notepadController->deleteTask(t.id);  // also removes the line from the notes
+            }
+        }
+    });
     QObject::connect(m_todoWindow.get(), &TodoWindow::editRequested, m_notepadController.get(),
                      &NotepadController::editTask);
     QObject::connect(m_todoWindow.get(), &TodoWindow::deleteRequested, m_notepadController.get(),
@@ -255,6 +270,40 @@ void Application::createNotepadAndTodo()
     QObject::connect(m_notepad.get(), &NotepadWindow::visibilityChanged, remember);
     QObject::connect(m_todoWindow.get(), &TodoWindow::geometryChanged, remember);
     QObject::connect(m_todoWindow.get(), &TodoWindow::visibilityChanged, remember);
+}
+
+void Application::createBehaviours()
+{
+    const Settings& s = m_settings->settings();
+    m_bubble = std::make_unique<SpeechBubble>();
+    m_behaviour = std::make_unique<PetBehaviour>(m_petWindow.get(), m_animator.get(), m_pet.get(),
+                                                 m_bubble.get());
+    m_behaviour->setStatsProvider([this] { return m_todo->stats(); });
+    m_behaviour->setWanderEnabled(s.wander);
+    m_behaviour->setChatty(s.chatty);
+    m_behaviour->setNapAfterMinutes(s.napAfterMinutes);
+
+    // The bubble follows the pet while it's dragged or walks.
+    QObject::connect(m_petWindow.get(), &PetWindow::positionChanged, [this] {
+        if (m_bubble->isVisible()) {
+            m_bubble->moveTo(m_petWindow->headTopGlobal());
+        }
+    });
+    QObject::connect(m_behaviour.get(), &PetBehaviour::walkFinished, [this](const QPoint& p) {
+        m_settings->settings().petPosition = p;
+        m_settings->scheduleSave();
+    });
+
+    // "@18:30" reminders: the pet hops and talks, and Windows shows a notification.
+    m_reminders = std::make_unique<ReminderService>(*m_todo);
+    QObject::connect(m_reminders.get(), &ReminderService::reminderDue,
+                     [this](const QString& text, const QString& time) {
+        m_behaviour->remind(text);
+        if (m_tray) {
+            m_tray->showMessage(QObject::tr("Reminder - %1").arg(time), text,
+                                QSystemTrayIcon::Information, 15000);
+        }
+    });
 }
 
 void Application::createMenus()
@@ -300,6 +349,24 @@ void Application::createMenus()
     m_autoRotateAction->setCheckable(true);
     m_autoRotateAction->setChecked(m_pet->autoRotate());
     QObject::connect(m_autoRotateAction, &QAction::toggled, m_pet.get(), &PetController::setAutoRotate);
+
+    m_menu->addSeparator();
+    QAction* walks = m_menu->addAction(QObject::tr("Take little walks"));
+    walks->setCheckable(true);
+    walks->setChecked(m_settings->settings().wander);
+    QObject::connect(walks, &QAction::toggled, [this](bool on) {
+        m_behaviour->setWanderEnabled(on);
+        m_settings->settings().wander = on;
+        m_settings->scheduleSave();
+    });
+    QAction* chatty = m_menu->addAction(QObject::tr("Speech bubbles"));
+    chatty->setCheckable(true);
+    chatty->setChecked(m_settings->settings().chatty);
+    QObject::connect(chatty, &QAction::toggled, [this](bool on) {
+        m_behaviour->setChatty(on);
+        m_settings->settings().chatty = on;
+        m_settings->scheduleSave();
+    });
 
     m_menu->addSeparator();
     m_menu->addAction(QObject::tr("Open data folder"), [] {

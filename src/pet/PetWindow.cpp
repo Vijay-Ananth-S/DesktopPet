@@ -5,6 +5,7 @@
 #include <QApplication>
 #include <QContextMenuEvent>
 #include <QCursor>
+#include <QDateTime>
 #include <QFont>
 #include <QMouseEvent>
 #include <QPainter>
@@ -31,9 +32,10 @@ PetWindow::PetWindow(PetAnimator* animator, QWidget* parent)
     // transparent pixels let mouse clicks pass through to whatever is below.
     setAttribute(Qt::WA_TranslucentBackground);
     setAttribute(Qt::WA_ShowWithoutActivating);
+    setMouseTracking(true);  // needed to notice "petting" (moving over the pet without clicking)
     setFixedSize(config::kPetWidth, config::kPetHeight);
     setCursor(Qt::OpenHandCursor);
-    setToolTip(tr("Tap: notepad  |  2 taps: sleep/wake  |  3 taps: quit  |  Right-click: menu"));
+    setToolTip(tr("Tap: notes  |  2 taps: sleep/wake  |  3 taps: quit  |  Rub: pet me!  |  Right-click: menu"));
 
     connect(m_animator, &PetAnimator::frameChanged, this, qOverload<>(&QWidget::update));
 
@@ -49,6 +51,33 @@ PetWindow::PetWindow(PetAnimator* animator, QWidget* parent)
             m_tapTimer.start(15);
         }
     });
+}
+
+void PetWindow::setFacingLeft(bool left)
+{
+    if (left != m_facingLeft) {
+        m_facingLeft = left;
+        update();
+    }
+}
+
+QPoint PetWindow::headTopGlobal() const
+{
+    const QRectF base = characterRect();
+    return mapToGlobal(QPoint(int(base.center().x()), int(base.top() + base.height() * 0.12)));
+}
+
+void PetWindow::moveEvent(QMoveEvent* event)
+{
+    QWidget::moveEvent(event);
+    emit positionChanged();
+}
+
+void PetWindow::leaveEvent(QEvent* event)
+{
+    QWidget::leaveEvent(event);
+    m_rubDistance = 0.0;
+    m_lastHover = {};
 }
 
 void PetWindow::setCharacter(const CharacterAsset& character)
@@ -104,7 +133,20 @@ void PetWindow::paintEvent(QPaintEvent*)
     painter.setRenderHint(QPainter::SmoothPixmapTransform);
     painter.setOpacity(m_animator->opacity());
 
+    // Hearts are drawn last, outside the mirrored / hopping transform.
+    struct HeartsLast {
+        PetWindow* w;
+        QPainter& p;
+        ~HeartsLast() { p.resetTransform(); w->drawHearts(p); }
+    } heartsLast{this, painter};
+
     const QRectF base = characterRect();
+    // Walking direction: mirror around the vertical centre line.
+    if (m_facingLeft) {
+        painter.translate(width(), 0);
+        painter.scale(-1, 1);
+    }
+    painter.translate(0, -m_animator->hopOffset());
     if (m_animator->state() == PetState::Sleeping) {
         // Breathing: scale around the bottom-centre so the pet stays on the "floor".
         const double s = m_animator->breathScale();
@@ -114,6 +156,10 @@ void PetWindow::paintEvent(QPaintEvent*)
         painter.translate(-anchor);
         painter.drawPixmap(base, m_sleep, QRectF(m_sleep.rect()));
         painter.resetTransform();
+        if (m_facingLeft) {  // keep the "z"s on the same side as the head
+            painter.translate(width(), 0);
+            painter.scale(-1, 1);
+        }
         drawSleepZs(painter, base);
         return;
     }
@@ -139,8 +185,10 @@ void PetWindow::paintAwake(QPainter& painter)
     const QPointF toCursor = QCursor::pos() - centreGlobal;
     const bool cursorNear = std::hypot(toCursor.x(), toCursor.y()) < 220.0;
 
-    // 1. Tail: a sine-wave wag around its base. Wags faster when you come close.
-    const double wagHz = m_character.tailWagHz * (cursorNear ? 1.8 : 1.0);
+    // 1. Tail: a sine-wave wag around its base. Wags faster when you come close
+    //    or while walking.
+    const double wagHz = m_character.tailWagHz
+        * (m_animator->isWalking() ? 2.4 : cursorNear ? 1.8 : 1.0);
     const double tailAngle = m_character.tailWagDegrees * std::sin(kTwoPi * wagHz * t);
     painter.save();
     painter.translate(m_character.tailPivot);
@@ -160,7 +208,8 @@ void PetWindow::paintAwake(QPainter& painter)
 
     // 3. Head: rides up and down with the breath, sways gently, and leans
     //    towards the cursor. The lean is smoothed so it never snaps.
-    const double lookTarget = std::clamp(toCursor.x() / 400.0, -1.0, 1.0) * m_character.headTiltDegrees;
+    const double lookDir = m_facingLeft ? -toCursor.x() : toCursor.x();  // mirrored when facing left
+    const double lookTarget = std::clamp(lookDir / 400.0, -1.0, 1.0) * m_character.headTiltDegrees;
     m_headLook += (lookTarget - m_headLook) * 0.12;
     const double sway = 0.5 * m_character.headTiltDegrees * std::sin(kTwoPi * t / 6.0);
     painter.save();
@@ -245,6 +294,33 @@ void PetWindow::drawEyes(QPainter& painter)
     }
 }
 
+void PetWindow::drawHearts(QPainter& painter)
+{
+    const auto hearts = m_animator->hearts();
+    if (hearts.isEmpty()) {
+        return;
+    }
+    const QRectF base = characterRect();
+    const QPointF origin(base.center().x(), base.top() + base.height() * 0.38 - m_animator->hopOffset());
+    painter.setPen(Qt::NoPen);
+    for (const PetAnimator::Heart& h : hearts) {
+        // A heart = two circles + a triangle, drawn as one path.
+        const double s = 9.0 * h.scale;
+        const QPointF c = origin + h.pos;
+        QPainterPath path;
+        path.moveTo(c + QPointF(0, s * 0.9));
+        path.cubicTo(c + QPointF(-s * 1.3, -s * 0.1), c + QPointF(-s * 0.7, -s * 1.1), c + QPointF(0, -s * 0.35));
+        path.cubicTo(c + QPointF(s * 0.7, -s * 1.1), c + QPointF(s * 1.3, -s * 0.1), c + QPointF(0, s * 0.9));
+        QLinearGradient g(c - QPointF(0, s), c + QPointF(0, s));
+        g.setColorAt(0, QColor(255, 120, 160));
+        g.setColorAt(1, QColor(235, 60, 110));
+        painter.setOpacity(h.alpha * m_animator->opacity());
+        painter.setBrush(g);
+        painter.drawPath(path);
+    }
+    painter.setOpacity(1.0);
+}
+
 void PetWindow::drawSleepZs(QPainter& painter, const QRectF& target)
 {
     const double sx = target.width() / m_character.viewBox.width();
@@ -287,6 +363,7 @@ void PetWindow::handlePress(QMouseEvent* event)
     }
     m_pressed = true;
     m_dragging = false;
+    emit pressed();
     m_pressGlobal = event->globalPosition().toPoint();
     m_dragOffset = m_pressGlobal - frameGeometry().topLeft();
 }
@@ -294,6 +371,19 @@ void PetWindow::handlePress(QMouseEvent* event)
 void PetWindow::mouseMoveEvent(QMouseEvent* event)
 {
     if (!m_pressed) {
+        // Petting: moving the mouse back and forth over the pet without
+        // clicking. Once enough "rubbing" distance adds up, the pet reacts.
+        const QPoint p = event->position().toPoint();
+        if (!m_lastHover.isNull()) {
+            m_rubDistance += (p - m_lastHover).manhattanLength();
+        }
+        m_lastHover = p;
+        const qint64 nowMs = QDateTime::currentMSecsSinceEpoch();
+        if (m_rubDistance > 650 && nowMs - m_lastPetMs > 2500) {
+            m_rubDistance = 0;
+            m_lastPetMs = nowMs;
+            emit petted();
+        }
         return;
     }
     const QPoint global = event->globalPosition().toPoint();

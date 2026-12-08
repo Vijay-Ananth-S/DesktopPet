@@ -23,7 +23,7 @@ inline constexpr std::chrono::milliseconds kFadeInDuration = 400ms;
 
 // Pet window size in logical pixels (Qt scales this for high-DPI screens).
 inline constexpr int kPetWidth = 170;
-inline constexpr int kPetHeight = 190;
+inline constexpr int kPetHeight = 230;  // extra headroom for jumps, hearts and "z"s
 
 // Animation frame rates. Low rates keep CPU usage tiny; the fade runs faster
 // only for the half-second it is visible.

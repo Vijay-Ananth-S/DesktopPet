@@ -8,6 +8,7 @@
 //   * random blinking while awake
 //   * the fade-out / fade-in used when the character changes
 //   * the phase of the floating "z" letters while sleeping
+//   * one-off effects: a happy jump, floating hearts, the walking hop
 //
 // It does no drawing itself. PetWindow asks the animator for the current
 // values in paintEvent(). The animator emits frameChanged() whenever the
@@ -17,7 +18,9 @@
 
 #include <QElapsedTimer>
 #include <QObject>
+#include <QPointF>
 #include <QTimer>
+#include <QVector>
 
 namespace desktoppet {
 
@@ -39,6 +42,19 @@ public:
     bool isBlinking() const { return m_blinking; }
     double seconds() const;                        // time since start, for "z" drift
 
+    // Effects -----------------------------------------------------------------
+    struct Heart {
+        QPointF pos;     // offset from the pet's head, in pixels
+        double scale;    // 0..1
+        double alpha;    // 0..1
+    };
+    void jump();                          // one happy hop (~0.6 s)
+    void burstHearts(int count = 5);      // hearts float up and fade
+    void setWalking(bool walking);
+    bool isWalking() const { return m_walking; }
+    double hopOffset() const;             // pixels to lift the pet right now
+    QVector<Heart> hearts() const;
+
 signals:
     void frameChanged();
     void transitionMidpoint();
@@ -57,6 +73,13 @@ private:
     Fade m_fade = Fade::None;
     qint64 m_fadeStartMs = 0;
     double m_opacity = 1.0;
+
+    bool effectsActive() const;
+
+    struct HeartSeed { qint64 bornMs; double dx; double drift; double size; };
+    QVector<HeartSeed> m_hearts;
+    qint64 m_jumpStartMs = -100000;
+    bool m_walking = false;
 
     bool m_blinking = false;
     qint64 m_nextBlinkMs = 0;

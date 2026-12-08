@@ -25,10 +25,18 @@ public:
     void setCharacter(const CharacterAsset& character);
     const CharacterAsset& character() const { return m_character; }
 
+    // Mirror the artwork so the pet faces the way it walks.
+    void setFacingLeft(bool left);
+    bool isBeingDragged() const { return m_pressed; }
+    QPoint headTopGlobal() const;  // where speech bubbles should point
+
 signals:
     void tapped(int count);                     // 1, 2 or 3 taps
     void contextMenuRequested(const QPoint& globalPos);
     void moved(const QPoint& topLeft);          // after a drag finishes
+    void positionChanged();                     // any movement (drag or walk)
+    void pressed();                             // user grabbed the pet
+    void petted();                              // user rubbed the pet with the mouse
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -37,6 +45,8 @@ protected:
     void mouseReleaseEvent(QMouseEvent* event) override;
     void mouseDoubleClickEvent(QMouseEvent* event) override;
     void contextMenuEvent(QContextMenuEvent* event) override;
+    void moveEvent(QMoveEvent* event) override;
+    void leaveEvent(QEvent* event) override;
 
 private:
     void handlePress(QMouseEvent* event);
@@ -46,6 +56,7 @@ private:
     void paintAwake(QPainter& painter);
     void drawEyes(QPainter& painter);       // painter is in head-layer viewBox coords
     void drawSleepZs(QPainter& painter, const QRectF& target);
+    void drawHearts(QPainter& painter);
 
     PetAnimator* m_animator;
     CharacterAsset m_character;
@@ -62,6 +73,10 @@ private:
     bool m_pressed = false;
     QPoint m_pressGlobal;
     QPoint m_dragOffset;
+    bool m_facingLeft = false;
+    QPoint m_lastHover;
+    double m_rubDistance = 0.0;
+    qint64 m_lastPetMs = -100000;
 };
 
 }  // namespace desktoppet

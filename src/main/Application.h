@@ -23,6 +23,9 @@ class DatabaseManager;
 class NotepadController;
 class NotepadWindow;
 class PetAnimator;
+class PetBehaviour;
+class ReminderService;
+class SpeechBubble;
 class PetController;
 class PetWindow;
 class SettingsManager;
@@ -41,6 +44,7 @@ private:
     void createPet();
     void createNotepadAndTodo();
     void createMenus();
+    void createBehaviours();
     void restoreWindows();
     void saveWindowState();
     void openNotepad();
@@ -59,6 +63,9 @@ private:
     std::unique_ptr<PetController> m_pet;
     std::unique_ptr<NotepadWindow> m_notepad;
     std::unique_ptr<TodoWindow> m_todoWindow;
+    std::unique_ptr<SpeechBubble> m_bubble;
+    std::unique_ptr<PetBehaviour> m_behaviour;
+    std::unique_ptr<ReminderService> m_reminders;
     std::unique_ptr<QMenu> m_menu;
     QSystemTrayIcon* m_tray = nullptr;
     QAction* m_sleepAction = nullptr;

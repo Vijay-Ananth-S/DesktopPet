@@ -6,6 +6,29 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-08
+
+### Added
+- **Reminders**: write a time in a task, e.g. `Call mum @18:30`, `Pay rent @7pm`.
+  At that time the pet wakes up, hops, shows the task in a speech bubble and
+  Windows shows a notification. Tasks with reminders get a clock badge.
+- **Speech bubbles**: greetings by time of day, gentle "N tasks left" nudges
+  every 40 minutes, reactions. "Speech bubbles" in the menu turns them off
+  (reminders always show).
+- **Celebrations**: ticking a task makes the pet jump with hearts; finishing
+  everything triggers a double hop and a party message.
+- **Petting**: rub the mouse back and forth over the pet for hearts and a purr
+  (or a happy woof).
+- **Auto-nap**: after 10 minutes without mouse movement the pet falls asleep,
+  and wakes up to greet you when you return (`napAfterMinutes` in settings.json).
+- **Wandering**: every minute or so the pet takes a short walk along the
+  screen, facing the way it walks, with a stepping hop and a busy tail.
+  "Take little walks" in the menu turns it off.
+- To-Do panel: All / Active / Done filter tabs and a "Clear completed" button.
+
+### Changed
+- Pet window is taller to leave room for jumps and hearts.
+
 ## [1.1.0] - 2026-12-07
 
 ### Changed

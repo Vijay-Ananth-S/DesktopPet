@@ -43,6 +43,9 @@ src/
   main/      main.cpp, Application.{h,cpp}
   pet/       PetWindow, PetAnimator, PetController, CharacterManager,
              CharacterLibrary (loads assets), TapCounter (1/2/3-tap gestures)
+  pet/       ...also PetBehaviour (personality: talk, celebrate, nap, walk),
+             SpeechBubble, IdleTracker (pure logic: is the user away?)
+  reminders/ Reminder (pure logic: parse "@18:30", decide when due), ReminderService
   notepad/   NotepadWindow, NotepadController, LineTaskSync (the diff algorithm)
   todo/      TodoWindow, TodoManager, Task, ITaskStore (storage interface)
   storage/   DatabaseManager (SQLite), SettingsManager (settings.json)
@@ -176,6 +179,28 @@ while asleep.
 
 **CPU use.** SVGs are rendered once into pixmaps per character. Painting runs
 at 20 fps awake, 8 fps asleep and 40 fps only during the half-second fade.
+
+### Behaviours and reminders (added in 1.2.0)
+
+`PetBehaviour` is the pet's personality. It never changes state directly;
+it asks `PetController` (sleep/wake) and `PetAnimator` (jump, hearts, walking),
+so behaviours can be added or removed without touching the core pet.
+
+| Behaviour | Trigger | Logic lives in |
+|---|---|---|
+| Greeting | 1.2 s after start | `PetBehaviour::greet` |
+| Nudge | every 40 min while tasks are pending | `PetBehaviour::nudge` |
+| Celebrate | a task is ticked (`TodoWindow::completionToggled`) | `PetBehaviour::celebrate` |
+| Petting | ~650 px of mouse movement over the pet without clicking | `PetWindow` then `PetBehaviour::onPetted` |
+| Auto-nap / wake | mouse still for 10 min / moves again | `IdleTracker` (pure, tested) |
+| Walk | random 35-90 s, only when awake and not held | `PetBehaviour::startWalk` |
+| Reminder | `ReminderService` every 15 s | `ReminderParser` + `ReminderScheduler` (pure, tested) |
+
+Reminder rules: the first `@time` in a task (`@18:30`, `@9.15`, `@7pm`,
+`@10:30am`) is the reminder. It fires once per day, never for completed
+tasks, and only within 2 minutes of its time, so opening the app in the
+afternoon doesn't replay the morning's reminders. An `@` glued to a word
+(`me@work.com`) is ignored.
 
 ---
 

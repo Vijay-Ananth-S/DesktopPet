@@ -19,7 +19,17 @@ which rotates every 10 s and uses a temporary data folder.
 - [ ] Turning off "Change character every 5 minutes" stops rotation; choosing a character switches at once
 - [ ] Character changes don't interrupt typing in the notepad
 
+### Personality (1.2.0)
+- [ ] Greeting bubble on start; bubble follows the pet when dragged
+- [ ] Ticking a task: jump + hearts + "Nice work!"; ticking the last one: party
+- [ ] Rubbing the mouse over the pet shows hearts and a purr/woof
+- [ ] Leave the mouse still for 10 min: pet naps; move it: pet wakes and says hi
+- [ ] Pet takes short walks (stays on screen); "Take little walks" off stops them
+- [ ] "Speech bubbles" off silences chatter but reminders still show
+- [ ] `Something @HH:MM` (next minute): clock badge in the panel, pet hops and shows it, Windows notification
+
 ### Notepad and To-Do
+- [ ] All / Active / Done filters; "Clear completed" removes done tasks and their lines
 - [ ] Typing lines creates tasks; editing a line edits its task (tick stays); deleting a line deletes the task
 - [ ] No duplicates after lots of editing
 - [ ] Tick/untick updates Completed, Pending and Progress %

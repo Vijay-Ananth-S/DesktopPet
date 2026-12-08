@@ -10,7 +10,7 @@
 # Python wheel reads it from here (see pyproject.toml).
 # =============================================================================
 cmake_minimum_required(VERSION 3.21)
-project(DesktopPet VERSION 1.1.0 LANGUAGES C CXX)
+project(DesktopPet VERSION 1.2.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -60,6 +60,8 @@ add_library(desktoppet_core STATIC
     src/common/PetState.h
     src/pet/CharacterManager.cpp
     src/pet/TapCounter.h
+    src/pet/IdleTracker.h
+    src/reminders/Reminder.cpp
     src/todo/Task.cpp
     src/todo/ITaskStore.h
     src/todo/TodoManager.cpp
@@ -81,6 +83,9 @@ add_library(desktoppet_qt STATIC
     src/pet/PetAnimator.cpp
     src/pet/PetWindow.cpp
     src/pet/PetController.cpp
+    src/pet/PetBehaviour.cpp
+    src/pet/SpeechBubble.cpp
+    src/reminders/ReminderService.cpp
     src/ui/Theme.cpp
     src/ui/FloatingCard.cpp
     src/notepad/NotepadController.cpp
@@ -91,7 +96,7 @@ add_library(desktoppet_qt STATIC
 qt_add_resources(desktoppet_qt "ui_icons"
     PREFIX "/ui"
     BASE resources/ui
-    FILES resources/ui/check.svg resources/ui/close.svg resources/ui/pin.svg)
+    FILES resources/ui/check.svg resources/ui/close.svg resources/ui/pin.svg resources/ui/clock.svg)
 target_link_libraries(desktoppet_qt PUBLIC desktoppet_core Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Svg)
 target_compile_definitions(desktoppet_qt PUBLIC
     DESKTOPPET_SOURCE_ASSETS="${CMAKE_CURRENT_SOURCE_DIR}/assets")

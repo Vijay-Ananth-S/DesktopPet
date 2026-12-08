@@ -8,6 +8,8 @@ minutes, and doubles as a floating notepad and To-Do tracker.
 
 ![Notes and tasks](docs/images/screenshot.png)
 
+![Reminder](docs/images/reminder.png)
+
 ## What it does
 
 | Action | Result |
@@ -16,14 +18,20 @@ minutes, and doubles as a floating notepad and To-Do tracker.
 | **Tap twice** | Puts the pet to sleep (tap twice again to wake it) |
 | **Tap three times** | Closes Desktop Pet (your notes are saved first). Your PC is never shut down. |
 | **Drag the pet** | Moves it anywhere on screen |
-| **Right-click the pet** | Menu: sleep, choose a character, next character, auto-rotate on/off, quit |
+| **Rub the mouse over the pet** | Hearts and a purr (or a happy woof) |
+| **Right-click the pet** | Menu: sleep, characters, auto-rotate, little walks, speech bubbles, quit |
 
 * Five original characters (Mochi, Pepper, Luna, Biscuit, Kumo) rotate every
   five minutes with a fade, including while sleeping or while you type.
 * Each non-empty line in the notepad becomes a task. Editing a line edits the
   task, deleting a line deletes it, and there's no Save button.
 * The To-Do panel lets you tick tasks done, edit them (double-click), delete
-  them, and shows total, completed, pending and a progress percentage.
+  them, filter All / Active / Done, and shows total, completed, pending and a
+  progress percentage.
+* Add a time to any task (`Call mum @18:30`, `Pay rent @7pm`) and the pet
+  reminds you with a speech bubble and a Windows notification.
+* The pet has a personality: it greets you, celebrates finished tasks with a
+  jump and hearts, naps when you're away, and goes for little walks.
 * Everything is saved automatically to `%LOCALAPPDATA%\DesktopPet\`
   (`notes.db`, `settings.json`, `logs\`), never inside the installed package.
 
@@ -33,17 +41,17 @@ You need **64-bit Windows 10/11** and **64-bit Python 3.9 or newer**. No
 compiler, Qt, CMake or Git is needed.
 
 ```bat
-py -m pip install desktoppet-1.1.0-py3-none-win_amd64.whl
+py -m pip install desktoppet-1.2.0-py3-none-win_amd64.whl
 desktoppet
 ```
 
 Upgrade to a new version (your notes and settings are kept):
 
 ```bat
-py -m pip install --upgrade desktoppet-1.2.0-py3-none-win_amd64.whl
+py -m pip install --upgrade desktoppet-1.3.0-py3-none-win_amd64.whl
 ```
 
-No Python? Download `DesktopPet-1.1.0-windows-portable.zip` from the GitHub
+No Python? Download `DesktopPet-1.2.0-windows-portable.zip` from the GitHub
 release instead, unzip it anywhere, and run `desktoppet.exe`.
 
 Full details: [docs/INSTALL.md](docs/INSTALL.md).

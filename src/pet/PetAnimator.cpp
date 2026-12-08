@@ -99,16 +99,82 @@ void PetAnimator::onTick()
         }
     }
 
+    // Forget hearts that have finished floating away.
+    m_hearts.erase(std::remove_if(m_hearts.begin(), m_hearts.end(),
+                                  [now](const HeartSeed& h) { return now - h.bornMs > 1800; }),
+                   m_hearts.end());
+    updateTimerRate();
+
     emit frameChanged();
+}
+
+void PetAnimator::jump()
+{
+    m_jumpStartMs = m_clock.elapsed();
+    updateTimerRate();
+}
+
+void PetAnimator::burstHearts(int count)
+{
+    auto* rng = QRandomGenerator::global();
+    const qint64 now = m_clock.elapsed();
+    for (int i = 0; i < count; ++i) {
+        // Alternate left/right of the head so hearts don't hide behind a speech bubble.
+        const double side = (i % 2 == 0 ? -1.0 : 1.0) * (38 + rng->bounded(0, 22));
+        m_hearts.push_back({now + i * 120, side, side * 0.25, 0.7 + rng->bounded(60) / 100.0});
+    }
+    updateTimerRate();
+}
+
+void PetAnimator::setWalking(bool walking)
+{
+    m_walking = walking;
+    updateTimerRate();
+}
+
+bool PetAnimator::effectsActive() const
+{
+    return m_walking || !m_hearts.isEmpty() || m_clock.elapsed() - m_jumpStartMs < 700;
+}
+
+double PetAnimator::hopOffset() const
+{
+    double lift = 0.0;
+    const double t = double(m_clock.elapsed() - m_jumpStartMs) / 600.0;  // 0..1 over the jump
+    if (t >= 0.0 && t < 1.0) {
+        lift = 26.0 * 4.0 * t * (1.0 - t);  // a parabola: up and back down
+    }
+    if (m_walking) {
+        lift += 5.0 * std::abs(std::sin(seconds() * kPi * 3.2));  // little steps
+    }
+    return lift;
+}
+
+QVector<PetAnimator::Heart> PetAnimator::hearts() const
+{
+    QVector<Heart> out;
+    const qint64 now = m_clock.elapsed();
+    for (const HeartSeed& h : m_hearts) {
+        const double t = double(now - h.bornMs) / 1800.0;
+        if (t < 0.0 || t > 1.0) {
+            continue;
+        }
+        const double grow = std::min(1.0, t * 5.0);
+        out.push_back({QPointF(h.dx + h.drift * t + 6.0 * std::sin(t * 9.0), -t * 55.0),
+                       h.size * grow, 1.0 - t * t});
+    }
+    return out;
 }
 
 void PetAnimator::updateTimerRate()
 {
     int fps = m_state == PetState::Sleeping ? config::kSleepFps : config::kAwakeFps;
-    if (m_fade != Fade::None) {
-        fps = config::kFadeFps;
+    if (m_fade != Fade::None || effectsActive()) {
+        fps = config::kFadeFps;  // smooth motion only while something is moving fast
     }
-    m_timer.setInterval(1000 / fps);
+    if (m_timer.interval() != 1000 / fps) {
+        m_timer.setInterval(1000 / fps);
+    }
 }
 
 void PetAnimator::scheduleNextBlink()
