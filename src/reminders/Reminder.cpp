@@ -93,6 +93,28 @@ std::string ReminderParser::format(const TimeOfDay& t)
     return buf;
 }
 
+std::vector<std::string> ReminderScheduler::firedKeys() const
+{
+    std::vector<std::string> keys;
+    for (const auto& [day, rest] : m_fired) {
+        keys.push_back(std::to_string(day) + ":" + std::to_string(rest.first) + ":"
+                       + std::to_string(rest.second));
+    }
+    return keys;
+}
+
+void ReminderScheduler::restoreFiredKeys(const std::vector<std::string>& keys)
+{
+    for (const std::string& k : keys) {
+        int day = 0;
+        long long task = 0;
+        int minute = 0;
+        if (std::sscanf(k.c_str(), "%d:%lld:%d", &day, &task, &minute) == 3) {
+            m_fired.insert({day, {TaskId(task), minute}});
+        }
+    }
+}
+
 std::vector<DueReminder> ReminderScheduler::check(const std::vector<Task>& tasks, int dayKey,
                                                   int nowMinutes, int graceMinutes)
 {
@@ -108,6 +130,10 @@ std::vector<DueReminder> ReminderScheduler::check(const std::vector<Task>& tasks
         const int at = time->minutesSinceMidnight();
         if (nowMinutes < at || nowMinutes - at > graceMinutes) {
             continue;  // not yet, or too long ago
+        }
+        // Drop entries from previous days so the set stays tiny.
+        for (auto it = m_fired.begin(); it != m_fired.end();) {
+            it = it->first < dayKey ? m_fired.erase(it) : std::next(it);
         }
         if (m_fired.insert({dayKey, {task.id, at}}).second) {  // .second = newly inserted
             due.push_back({task.id, task.text, *time});

@@ -2,6 +2,7 @@
 
 #include <QDebug>
 #include <QFile>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSaveFile>
@@ -93,6 +94,9 @@ bool SettingsManager::load()
     s.todoOnTop = o.value("todoOnTop").toBool(d.todoOnTop);
     s.wander = o.value("wander").toBool(d.wander);
     s.chatty = o.value("chatty").toBool(d.chatty);
+    for (const QJsonValue& v : o.value("firedReminders").toArray()) {
+        s.firedReminders << v.toString();
+    }
     s.napAfterMinutes = qBound(0, o.value("napAfterMinutes").toInt(d.napAfterMinutes), 24 * 60);
     const QJsonObject keys = o.value("shortcuts").toObject();
     for (auto it = keys.begin(); it != keys.end(); ++it) {
@@ -126,6 +130,7 @@ bool SettingsManager::saveNow()
         {"wander", s.wander},
         {"chatty", s.chatty},
         {"napAfterMinutes", s.napAfterMinutes},
+        {"firedReminders", QJsonArray::fromStringList(s.firedReminders)},
         {"shortcuts", keys},
     };
     if (s.petPosition) {

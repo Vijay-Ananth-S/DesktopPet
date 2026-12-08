@@ -296,6 +296,11 @@ void Application::createBehaviours()
 
     // "@18:30" reminders: the pet hops and talks, and Windows shows a notification.
     m_reminders = std::make_unique<ReminderService>(*m_todo);
+    m_reminders->restoreFiredKeys(s.firedReminders);
+    QObject::connect(m_reminders.get(), &ReminderService::firedKeysChanged, [this] {
+        m_settings->settings().firedReminders = m_reminders->firedKeys();
+        m_settings->scheduleSave();
+    });
     QObject::connect(m_reminders.get(), &ReminderService::reminderDue,
                      [this](const QString& text, const QString& time) {
         m_behaviour->remind(text);

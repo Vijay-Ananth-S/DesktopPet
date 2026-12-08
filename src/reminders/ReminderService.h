@@ -8,6 +8,7 @@
 #include "Reminder.h"
 
 #include <QObject>
+#include <QStringList>
 #include <QTimer>
 
 namespace desktoppet {
@@ -19,8 +20,12 @@ class ReminderService : public QObject {
 public:
     explicit ReminderService(TodoManager& todo, QObject* parent = nullptr);
 
+    QStringList firedKeys() const;
+    void restoreFiredKeys(const QStringList& keys);
+
 signals:
     void reminderDue(const QString& taskText, const QString& time);
+    void firedKeysChanged();   // save them, so a restart doesn't repeat a reminder
 
 private:
     void check();

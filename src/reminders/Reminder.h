@@ -55,6 +55,11 @@ public:
     std::vector<DueReminder> check(const std::vector<Task>& tasks, int dayKey, int nowMinutes,
                                    int graceMinutes = 2);
 
+    // Already-shown reminders as "day:task:minute" strings, so they survive an
+    // app restart (stored in settings.json). Only today's entries matter.
+    std::vector<std::string> firedKeys() const;
+    void restoreFiredKeys(const std::vector<std::string>& keys);
+
 private:
     // (day, task id, minute) triples already shown. Editing the time of a
     // task makes it a new reminder; the same reminder never repeats.

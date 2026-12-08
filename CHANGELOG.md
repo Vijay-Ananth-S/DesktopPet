@@ -29,6 +29,10 @@ All notable changes to this project are documented here. The format follows
 ### Changed
 - Pet window is taller to leave room for jumps and hearts.
 
+### Fixed
+- A reminder no longer shows twice when the app restarts shortly after it fired
+  (shown reminders are remembered in settings.json for the day).
+
 ## [1.1.0] - 2026-12-07
 
 ### Changed

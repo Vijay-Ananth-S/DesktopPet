@@ -16,13 +16,35 @@ ReminderService::ReminderService(TodoManager& todo, QObject* parent)
     m_timer.start();
 }
 
+QStringList ReminderService::firedKeys() const
+{
+    QStringList out;
+    for (const std::string& k : m_scheduler.firedKeys()) {
+        out << QString::fromStdString(k);
+    }
+    return out;
+}
+
+void ReminderService::restoreFiredKeys(const QStringList& keys)
+{
+    std::vector<std::string> v;
+    for (const QString& k : keys) {
+        v.push_back(k.toStdString());
+    }
+    m_scheduler.restoreFiredKeys(v);
+}
+
 void ReminderService::check()
 {
     const QDateTime now = QDateTime::currentDateTime();
     const QDate d = now.date();
     const int dayKey = d.year() * 10000 + d.month() * 100 + d.day();
     const int minutes = now.time().hour() * 60 + now.time().minute();
-    for (const DueReminder& r : m_scheduler.check(m_todo.tasks(), dayKey, minutes)) {
+    const auto due = m_scheduler.check(m_todo.tasks(), dayKey, minutes);
+    if (!due.empty()) {
+        emit firedKeysChanged();
+    }
+    for (const DueReminder& r : due) {
         qInfo() << "Reminder due at" << QString::fromStdString(ReminderParser::format(r.time));
         emit reminderDue(QString::fromStdString(r.text),
                          QString::fromStdString(ReminderParser::format(r.time)));

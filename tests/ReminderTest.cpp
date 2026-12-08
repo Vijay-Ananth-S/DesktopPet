@@ -64,6 +64,15 @@ TEST(ReminderScheduler, SkipsCompletedAndStaleReminders)
     EXPECT_EQ(s.check({task(3, "Soon @15:00")}, 1, 15 * 60 + 2).size(), 1u);
 }
 
+TEST(ReminderScheduler, FiredRemindersSurviveRestart)
+{
+    ReminderScheduler first;
+    ASSERT_EQ(first.check({task(1, "X @10:00")}, 20261208, 600).size(), 1u);
+    ReminderScheduler afterRestart;
+    afterRestart.restoreFiredKeys(first.firedKeys());
+    EXPECT_TRUE(afterRestart.check({task(1, "X @10:00")}, 20261208, 601).empty());
+}
+
 TEST(ReminderScheduler, ChangedTimeIsANewReminder)
 {
     ReminderScheduler s;
