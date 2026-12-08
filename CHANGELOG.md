@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- `build_code.bat`: one command (or double-click) that checks the tools, builds,
+  runs the tests and writes a fresh wheel to `output\`, then prints its path
+  and the pip install command. Options `--skip-tests` and `--install`.
+- VS Code tasks: Ctrl+Shift+B runs `build_code.bat`; "Build .whl" and "Run pet"
+  status-bar buttons with the recommended Tasks extension.
+
 ## [1.2.0] - 2026-12-08
 
 ### Added

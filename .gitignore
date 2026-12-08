@@ -1,6 +1,7 @@
 # Build output
 build/
 dist/
+output/
 out/
 *.egg-info/
 __pycache__/

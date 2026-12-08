@@ -70,6 +70,7 @@ Quick start on a set-up dev PC:
 
 | Command | What it does |
 |---|---|
+| **`build_code.bat`** | **One click: check tools, build, test, and write a fresh `.whl` to `output\`** (also Ctrl+Shift+B in VS Code) |
 | `scripts\build.bat` | Configure and build (Release) |
 | `scripts\test.bat` | Run the unit tests |
 | `scripts\run.bat` | Start the pet with a fast 10-second rotation for testing |

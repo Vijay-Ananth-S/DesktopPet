@@ -1,0 +1,46 @@
+{
+  // Ctrl+Shift+B runs the default build task: build_code.bat -> output\*.whl
+  // With the "Tasks" extension (actboy168.tasks) the first task also gets a
+  // "Build .whl" button in the status bar at the bottom of the window.
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Build wheel (build_code.bat)",
+      "type": "process",
+      "command": "cmd.exe",
+      "args": ["/d", "/c", "build_code.bat", "--no-pause"],
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": "$msCompile",
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true },
+      "options": { "cwd": "${workspaceFolder}", "statusbar": { "label": "$(package) Build .whl", "tooltip": "Build, test and make a fresh wheel in output\\" } }
+    },
+    {
+      "label": "Build wheel, skip tests",
+      "type": "process",
+      "command": "cmd.exe",
+      "args": ["/d", "/c", "build_code.bat", "--skip-tests", "--no-pause"],
+      "group": "build",
+      "problemMatcher": "$msCompile",
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true },
+      "options": { "cwd": "${workspaceFolder}", "statusbar": { "hide": true } }
+    },
+    {
+      "label": "Build wheel and install it",
+      "type": "process",
+      "command": "cmd.exe",
+      "args": ["/d", "/c", "build_code.bat", "--install", "--no-pause"],
+      "group": "build",
+      "problemMatcher": "$msCompile",
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true },
+      "options": { "cwd": "${workspaceFolder}", "statusbar": { "hide": true } }
+    },
+    {
+      "label": "Run pet (dev build)",
+      "type": "process",
+      "command": "cmd.exe",
+      "args": ["/d", "/c", "scripts\\run.bat"],
+      "problemMatcher": [],
+      "options": { "cwd": "${workspaceFolder}", "statusbar": { "label": "$(play) Run pet", "tooltip": "Start the freshly built pet (fast rotation, test data folder)" } }
+    }
+  ]
+}

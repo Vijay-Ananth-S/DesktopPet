@@ -218,12 +218,48 @@ desktoppet
 Your real notes are stored in `%LOCALAPPDATA%\DesktopPet\`, which you can also open from the pet's
 right-click menu with **Open data folder**.
 
+### B7b. One click: `build_code.bat`
+
+Instead of B4 to B7 you can run a single file from the project folder:
+```bat
+build_code.bat
+```
+It does everything in order and stops with a clear message if something is missing:
+
+1. **Checks your tools**: Qt, the Visual Studio C++ compiler, CMake, Ninja and Python 3.9+.
+   Anything missing is listed with the `winget` command that installs it.
+2. **Builds** the app (Release).
+3. **Runs the 51 unit tests**. No wheel is made if one fails.
+4. **Makes the wheel** in the `output\` folder (old wheels there are deleted first).
+5. **Prints the full path** of the new `.whl` and the command to install it:
+> SUCCESS  -  your new wheel is ready  (xx MB)  
+> C:\dev\DesktopPet\output\desktoppet-1.2.0-py3-none-win_amd64.whl  
+> py -3 -m pip install --upgrade --force-reinstall "C:\dev\DesktopPet\output\desktoppet-1.2.0-py3-none-win_amd64.whl"
+
+Options:
+
+| Command | What it does |
+|---|---|
+| `build_code.bat` | Check, build, test, make the wheel |
+| `build_code.bat --skip-tests` | The same without the tests (faster) |
+| `build_code.bat --install` | Also installs the new wheel with pip at the end |
+
+You can also double-click `build_code.bat` in Explorer; the window waits for a key at the end so
+you can read the result. Quit a running pet (3 taps) before `--install`, because Windows can't
+replace files that are in use. The `output\` folder is ignored by Git.
+
 ### B8. Work in VS Code
 
 1. Run `code C:\dev\DesktopPet`, or use File, then Open Folder.
 2. Accept **"Install recommended extensions"** (C/C++, CMake Tools).
 3. When CMake Tools asks for a **configure preset**, choose **Windows Debug (MSVC + Qt)**.
 4. Press **F7** to build and **F5** to start with the debugger (10-second rotation, temp data).
+5. Press **Ctrl+Shift+B** to run `build_code.bat` and get a fresh wheel in `output\`. The output
+   appears in the Terminal panel. Other choices are under Terminal, then **Run Task...**:
+   "Build wheel, skip tests", "Build wheel and install it" and "Run pet (dev build)".
+6. If you accept the recommended **Tasks** extension (actboy168.tasks), the status bar also gets
+   **Build .whl** and **Run pet** buttons. The status bar's own **Build** button belongs to CMake
+   Tools: it only compiles `desktoppet.exe` and does not make a wheel.
 
 ### B9. Making a change and releasing it
 
